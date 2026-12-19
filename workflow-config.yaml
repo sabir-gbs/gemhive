@@ -344,7 +344,8 @@ roles:
     schema: "schemas/worker-delivery.json"
     mode: "accept-edits"
     sandbox: true
-    timeout: "90s"
+    timeout: "120s"
+    complex_timeout: "240s"
     max_retries: 2
     models:
       Low: "gemini-helium-low"
@@ -372,8 +373,8 @@ roles:
     schema: "schemas/audit-report.json"
     mode: "plan"
     sandbox: true
-    timeout: "90s"
-    complex_timeout: "150s"
+    timeout: "120s"
+    complex_timeout: "360s"
     max_retries: 1
     models:
       Low: "gemini-helium-high"
@@ -389,8 +390,8 @@ roles:
     schema: "schemas/judge-ruling.json"
     mode: "plan"
     sandbox: true
-    timeout: "120s"
-    complex_timeout: "180s"
+    timeout: "180s"
+    complex_timeout: "360s"
     max_retries: 1
     models:
       Low: null
