@@ -185,6 +185,23 @@ class TestPreToolHook(unittest.TestCase):
         )
         self.assertEqual(res["decision"], "deny")
 
+    def test_hook_fails_closed_on_malformed_json_when_wall_role_active(self) -> None:
+        import os
+        import subprocess
+
+        env = dict(os.environ, GEMINI_WALL_ROLE="coder")
+        proc = subprocess.run(
+            ["python3", "runner/virtual_wall_hook.py"],
+            input="{bad json",
+            text=True,
+            capture_output=True,
+            env=env,
+            check=True,
+        )
+        decision = json.loads(proc.stdout)
+        self.assertEqual(decision["decision"], "deny")
+        self.assertIn("VIRTUAL_WALL_ERROR", decision["reason"])
+
     def test_denies_builder_on_protected_eval_or_outside_owned_paths(self) -> None:
         env = {"GEMINI_WALL_ROLE": "coder", "GEMINI_WALL_OWNED_PATHS": "src/worker.py"}
         self.assertEqual(

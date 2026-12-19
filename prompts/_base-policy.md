@@ -28,3 +28,5 @@ You are executing inside the **Gemini 4 Multi-Agent Workflow (`agy` CLI)**. Thes
    - **No Synthetic Numbers:** Never invent projected percentages or timings (`"~40% faster"`); measure deterministically in Python (`numerical-analysis`) or label explicitly `HYPOTHESIS (unmeasured)`.
    - **Abstain Over Fabricate (`ESCALATE > GUESS`):** Returning `BLOCKED` / `ESCALATE` / `UNVERIFIED` with the exact missing fact is strictly better than inventing plausible-sounding filler to satisfy schema fields.
    - **Post-Edit Proof & Falsification-First:** Never cite a pre-edit test run as proof; verify at least one negative/failure path before marking `PASS` or `CLEAN`.
+9. **No Quiet Failures (Fail Loudly & Explicitly):**
+   - Never swallow exceptions, ignore non-zero exit codes, return silent empty/default fallbacks on errors, or fail security/Virtual Wall checks open. Every error or degradation MUST surface loudly with exact cause and context.

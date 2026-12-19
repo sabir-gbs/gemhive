@@ -343,16 +343,23 @@ def make_unique_subagent_name(role_name: str, task_name: str, used_names: set[st
 
 
 def rollback_workspace_paths(workspace: Path, paths: Sequence[str]) -> None:
-    """Rollback tainted diffs on CheatViolationError (`rollback_tainted_diff: true`)."""
+    """Rollback tainted diffs on CheatViolationError (`rollback_tainted_diff: true`).
+
+    Fails loudly if git checkout fails (no quiet rollback failures).
+    """
     if not paths:
         return
-    subprocess.run(
+    proc = subprocess.run(
         ["git", "checkout", "--", *[str(p) for p in paths]],
         cwd=str(workspace),
         capture_output=True,
         text=True,
         check=False,
     )
+    if proc.returncode != 0:
+        raise RuntimeError(
+            f"ROLLBACK_FAILURE: git checkout exited {proc.returncode}: {proc.stderr.strip()}"
+        )
 
 
 def save_run_checkpoint(
@@ -521,6 +528,8 @@ def _git_diff(workspace: Path) -> str:
         text=True,
         check=False,
     )
+    if proc.returncode != 0:
+        raise RuntimeError(f"GIT_DIFF_FAILURE: git diff exited {proc.returncode}: {proc.stderr.strip()}")
     return proc.stdout
 
 

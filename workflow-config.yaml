@@ -184,6 +184,13 @@ anti_delusion_and_model_policies:
       - "gemini-4-neon-xhigh"
     telemetry_file: "telemetry.jsonl"
 
+no_quiet_failures_policy:
+  enforcement: "STRICT"
+  forbid_swallowed_exceptions: true
+  forbid_unchecked_exit_codes: true
+  fail_closed_virtual_wall_hooks: true
+  surface_all_degradations_loudly: true
+
 naming_policy:
   style: "kebab-case"
   regex: "^[a-z0-9]+(-[a-z0-9]+)*$"

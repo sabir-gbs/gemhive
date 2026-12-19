@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 import urllib.error
 import urllib.request
 from typing import Iterable
@@ -76,6 +77,16 @@ def rename_live_session(new_title: str, conversation_id: str | None = None) -> b
     )
     try:
         with urllib.request.urlopen(req, timeout=5) as resp:
-            return 200 <= resp.status < 300
-    except urllib.error.URLError:
+            if not (200 <= resp.status < 300):
+                print(
+                    f"[WARN] rename_live_session('{new_title}') HTTP {resp.status}",
+                    file=sys.stderr,
+                )
+                return False
+            return True
+    except urllib.error.URLError as exc:
+        print(
+            f"[WARN] rename_live_session('{new_title}') failed: {exc}",
+            file=sys.stderr,
+        )
         return False

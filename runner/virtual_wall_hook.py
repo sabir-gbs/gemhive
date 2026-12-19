@@ -117,13 +117,26 @@ def evaluate_hook(payload: dict, env: dict[str, str]) -> dict:
 
 
 def main() -> int:
+    env = dict(os.environ)
     try:
         raw = sys.stdin.read()
         payload = json.loads(raw) if raw.strip() else {}
-    except json.JSONDecodeError:
+    except json.JSONDecodeError as exc:
+        # No quiet failures: fail CLOSED whenever Virtual Wall is active for a subagent role
+        if env.get("GEMINI_WALL_ROLE", "").strip():
+            print(
+                json.dumps(
+                    {
+                        "decision": "deny",
+                        "reason": f"VIRTUAL_WALL_ERROR: Malformed PreToolUse hook stdin JSON: {exc}",
+                    }
+                )
+            )
+            return 0
+        print(f"[WARN] virtual_wall_hook malformed JSON outside wall role: {exc}", file=sys.stderr)
         print(json.dumps({"decision": "allow"}))
         return 0
-    decision = evaluate_hook(payload, dict(os.environ))
+    decision = evaluate_hook(payload, env)
     print(json.dumps(decision))
     return 0
 

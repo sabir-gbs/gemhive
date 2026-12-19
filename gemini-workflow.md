@@ -1,6 +1,6 @@
 # Gemini 4 Multi-Agent Workflow Specification
 
-> **Status:** v1.7 — Approved Architecture Specification  
+> **Status:** v1.8 — Approved Architecture Specification  
 > **Runtime & Billing:** Antigravity CLI (`agy`) — Gemini 4 Monthly Subscription Plan *(Zero API Keys / Pay-Per-Token Billing)*  
 > **Target Models (`agy models`):** `gemini-pro-orchestrator-neon`, `gemini-4-neon-{low,medium,high,xhigh}`, `gemini-helium-{low,medium,high,xhigh}`  
 > **Active Roles:** 13 (6 Core Execution/Governance + 7 Supporting/Specialist)  
@@ -30,6 +30,7 @@ Design a multi-agent workflow optimized specifically around the **Gemini 4** mod
 15. **Zero AI Slop (Coding & Content — Strictly Enforced):** No AI slop of any kind is allowed in code, tests, docs, specs, or copy. Well-known coding slop (speculative abstractions, tautological comments, silent `except: pass`, reinvented stdlib, stubs, tautological tests) and content slop (cliché AI buzzwords, formulaic transitions, `"Not X, it's Y"` tropes, padded summaries, sycophancy, decorative emoji/em-dash spam) are strictly banned and penalized during audit.
 16. **Anti-Delusion & Model-Specific Grounding (Neon vs. Helium):** Zero hallucinated APIs, files, or unobserved passes (`Cite-Before-Claim`, `ESCALATE > GUESS`, post-edit proof, falsification-first checks, anti-sunk-cost fresh resets), paired with Neon anti-overengineering/no-hedging brakes and Helium tight-scope (`≤3` files), zero-improvisation, post-write read-back, and 2-strike anti-loop rules.
 17. **Strict No-Hallucination Enforcement (Mechanical + Neon/Helium):** `runner/wall.py::verify_citations` mechanically verifies every cited file path & line range against disk (raising `HALLUCINATION_VIOLATION` on phantom files or out-of-bounds lines), paired with zero unread-file extrapolation, quote-before-critique (`Auditor`/`Judge`), zero projected numbers, zero-memory API/flag lookup, and explicit `UNVERIFIED` / `BLOCKED` abstention.
+18. **No Quiet Failures (Fail Loudly & Explicitly):** Never swallow exceptions, ignore non-zero exit codes, silently return empty/default fallbacks on errors, or fail security/Virtual Wall guards open. Every failure, degradation, or fallback MUST surface loudly with actionable context (file, command, exit code, root cause) and fail closed on security/integrity paths.
 
 ---
 
@@ -815,7 +816,7 @@ flowchart TD
 
 ---
 
-## 14. Design Checklist (19 / 19 Locked — v1.7 Complete)
+## 14. Design Checklist (20 / 20 Locked — v1.8 Complete)
 
 | # | Decision Topic | Status | Locked Decision |
 | :--- | :--- | :--- | :--- |
@@ -838,3 +839,4 @@ flowchart TD
 | 17 | Python & Rust Neon/Helium coding standards | **Locked (v1.5)** | `.agents/rules/python-standards.md` (stdlib-first, strict typing, `Decimal`, narrow exceptions) & `.agents/rules/rust-standards.md` (`clippy -D warnings`, zero-panic, `#![forbid(unsafe_code)]`, zero-copy batched PyO3 FFI, 2-strike borrow-checker escalation to Neon `Senior Coder`) |
 | 18 | Strict No-Hallucination (mechanical + Neon/Helium) | **Locked (v1.6)** | `runner/wall.py::verify_citations` mechanical file:line verification (`HALLUCINATION_VIOLATION`), zero unread-file extrapolation, quote-before-critique (`Auditor`/`Judge`), zero synthetic/projected metrics, zero-memory API/flag lookup, and explicit `UNVERIFIED`/`BLOCKED` abstention |
 | 19 | Neon/Helium prefix-cache layout, 4-step escalation ladder & telemetry | **Locked (v1.7)** | Prefix-cache-first prompt ordering (`_base-policy` → `<role>` → `shared_static_context` → `shard_payload`), 4-step Helium-first escalation ladder (`helium-med → helium-high → helium-xhigh → neon-high → neon-xhigh`), and per-call `agy` token/thinking/cache telemetry logged to `telemetry.jsonl` |
+| 20 | No Quiet Failures (fail loudly & fail-closed security) | **Locked (v1.8)** | Zero swallowed exceptions, zero unchecked subprocess exit codes, fail-closed Virtual Wall hook on malformed input, and loud error surfacing on any failure or degradation |
