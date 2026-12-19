@@ -87,6 +87,29 @@ Each role runs in an isolated `agy -p` subprocess with exact `--model`, `--mode`
 
 ---
 
+## Policies & Guardrails
+
+Every policy below is enforced mechanically in [workflow-config.yaml](./workflow-config.yaml), [prompts/_base-policy.md](./prompts/_base-policy.md), [.agents/hooks.json](./.agents/hooks.json), and [runner/wall.py](./runner/wall.py):
+
+| Policy / Guardrail | Why It Exists |
+| :--- | :--- |
+| **Virtual Wall Policy** (`virtual_wall_policy`) | Prevents role collusion, self-grading, test tampering, and prompt-injection cheating by isolating every `agy -p` call in a fresh session, enforcing a fail-closed `PreToolUse` hook, locking evals with SHA-256 `EvalLock`, and piping raw Auditor outputs directly to Judge. |
+| **Strict No-Hallucination & Citation Gate** (`verify_citations`) | Eliminates fabricated file paths, line numbers, APIs, and command outputs by mechanically verifying every `AuditReport` `path:line` citation and `WorkerDelivery` artifact path against disk before Judge triage. |
+| **Numerical-Analysis Rule** (`numerical-analysis`) | Eliminates LLM mental-math errors by requiring deterministic Python (`decimal.Decimal` for exact math, fixed seeds) with harness-attested stdout for any calculation, count, score, delta, or metric. |
+| **Anti-Slop Policy** (`anti_slop_policy`) | Blocks both coding slop (unrequested refactors, dead abstractions, fake tests, swallowed errors) and prose slop (banned hype buzzwords, filler openers, ungrounded claims) across builders, writers, and auditors. |
+| **No Quiet Failures Policy** (`no_quiet_failures_policy`) | Prevents hidden bugs, corrupted state, and false-green passes by forbidding swallowed exceptions, silent fallbacks, unchecked subprocess exit codes, and fail-open security hooks. |
+| **Anti-Delusion & Model-Specific Policies** (`anti_delusion_and_model_policies`) | Counters Neon and Helium failure modes (sycophancy, overthinking loops, false completion claims, premature victory) with strict JSON schema contracts, bounded effort tiers, and `FINAL_BINDING` Judge finality. |
+| **Analyze-First & Minimal Code Change Policy** (`code_change_policy`) | Stops drive-by rewrites and merge conflicts by requiring parallel read-only recon first, strictly disjoint `owned_paths`, and the smallest surgical diff needed to satisfy `hard_evals[]`. |
+| **Targeted ~3% Python-to-Rust Hot-Path Policy** (`python_to_rust_policy`) | Captures ~100× performance gains on verified CPU/memory bottlenecks while rejecting wholesale rewrites as slop and requiring explicit user approval before any Rust migration. |
+| **Audit & Judge Finality Policy** (`audit_policy`) | Guarantees measurable quality convergence without infinite loops via 10-criteria Before/After scoring (`92+` Medium, `95+` Complex), zero duplicate inter-round audits, and a higher-tier Judge that filters auditing slop. |
+| **Swarm & Quota Throttling Policy** (`swarm` + `agy usage --json`) | Protects weekly Gemini 4 subscription limits by capping concurrency at Max-12 swarm / Max-4 Neon, stepping down automatically at `70%` and `85%` usage, and pausing at `>= 90%`. |
+| **Risk-Override Policy** (`risk_overrides`) | Prevents under-resourcing high-blast-radius changes by automatically forcing auth, secrets, crypto, billing, DB migrations, concurrency, and prod infra into the full Complex path. |
+| **Purpose-Driven Kebab-Case Naming Policy** (`naming_policy`) | Keeps multi-agent logs, checkpoints, worktrees, and live sessions immediately scannable by enforcing strict `kebab-case` names and live session renames when scope shifts. |
+| **Neon/Helium Language Standards** (`.agents/rules/*.md`) | Prevents language-specific model traps with auto-discovered Python and Rust standards, including 2-strike Rust borrow-checker escalation from Helium `Coder` to Neon `Senior Coder`. |
+| **Safe Self-Improvement Policy** (`self_improvement_policy`) | Improves workflow reliability over time via deterministic cross-run KPI analysis (`runner/retrospective.py`) without allowing silent, unreviewed prompt or config mutation. |
+
+---
+
 ## How the Flow Works
 
 Every task runs through a strict, complexity-routed pipeline designed to protect your weekly subscription quota while enforcing production rigor:
@@ -108,17 +131,6 @@ Every task runs through a strict, complexity-routed pipeline designed to protect
    - **Medium:** Up to 2 rounds targeting `>= 92/100` with `0 CRITICAL` (early-stops on target or empty `binding_work_order`).
    - **Complex:** Up to 3 rounds targeting **`>= 95/100`** with `0 CRITICAL` (early-stops on target or empty `binding_work_order`). Round `N`'s post-remediation `after_judge` carries straight into Round `N+1` (zero duplicate inter-round audits). If Round 3 finishes below `95/100` or with `CRITICAL > 0`, Gemhive checkpoints state and asks the user whether to authorize **up to 3 additional rounds (Rounds 4–6)**.
    - All `/100` totals, `+Δ` deltas, and telemetry summaries are computed in Python (`decimal.Decimal`)—never mentally by an LLM.
-
----
-
-## Core Guardrails Built In
-
-- **Virtual Wall (`.agents/hooks.json` + `runner/wall.py`):** Every `agy -p` call runs in a fresh zero-history session (`--json-schema` enforced). A fail-closed `PreToolUse` hook blocks all file-write tools and `run_command` for read-only roles, locks `tests/evals/**` and `.gemini-wall/**` from builders, and restricts `WRITE_TOOLS` to disjoint `owned_paths`.
-- **Mechanical No-Hallucination (`verify_citations`):** Every `path:line` citation in `AuditReport`s and every artifact path in `WorkerDelivery` is verified against real disk files and line counts. Phantom citations are flagged onto the sealed pipe for immediate `Judge` rejection.
-- **Zero AI Slop & No Quiet Failures:** Explicit banned checklists for both coding slop and content slop in [prompts/_base-policy.md](./prompts/_base-policy.md); zero swallowed exceptions, zero unchecked subprocess exit codes, and loud rollback errors.
-- **Targeted ~3% Python-to-Rust Hot-Path Gate:** During Python audits, `Auditor` may flag ~3% CPU/memory bottleneck hot paths with ~100× speedup potential; `Judge` rejects wholesale rewrites as slop and surfaces only genuine proposals for **explicit user approval** (never auto-migrated).
-- **Neon/Helium Language Standards:** Auto-discovered rules in [.agents/rules/python-standards.md](./.agents/rules/python-standards.md) and [.agents/rules/rust-standards.md](./.agents/rules/rust-standards.md) (including 2-strike Rust borrow-checker escalation from Helium `Coder` to Neon `Senior Coder`).
-- **Safe Self-Improvement (`runner/retrospective.py`):** Deterministically aggregates cross-run slop rates, weakest Round 1 criteria, citation violations, and Neon/Helium cache-hit ratios without silent prompt/config mutation.
 
 ---
 
