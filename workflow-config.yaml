@@ -382,7 +382,7 @@ roles:
       Complex: "gemini-4-neon-medium"
     docs_shard_model: "gemini-helium-high"
     critical_shard_model: "gemini-4-neon-high"
-    security_shard_model: "gemini-4-neon-xhigh"
+    security_shard_model: "gemini-4-neon-high"
   judge:
     id: 10
     group: "core"

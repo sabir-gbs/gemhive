@@ -408,7 +408,7 @@ class TestSwarmRunnerConfigAndQuota(unittest.TestCase):
         self.assertEqual(m_docs, "gemini-helium-high")
         self.assertEqual(m_std, "gemini-4-neon-medium")
         self.assertEqual(m_crit, "gemini-4-neon-high")
-        self.assertEqual(m_sec, "gemini-4-neon-xhigh")
+        self.assertEqual(m_sec, "gemini-4-neon-high")
 
         _, j_full = build_agy_command("judge", "Complex", "p", cfg, delta_clean=False)
         _, j_delta = build_agy_command("judge", "Complex", "p", cfg, delta_clean=True)
