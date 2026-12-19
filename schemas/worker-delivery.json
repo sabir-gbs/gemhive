@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WorkerDelivery",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["task_name", "subagent_name", "status", "artifacts", "eval_report", "summary"],
+  "properties": {
+    "task_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48 },
+    "subagent_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 32 },
+    "status": { "type": "string", "enum": ["COMPLETED", "BLOCKED", "ESCALATE"] },
+    "artifacts": { "type": "array", "items": { "type": "string" } },
+    "eval_report": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "result", "evidence"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "result": { "type": "string", "enum": ["PASS", "FAIL", "BLOCKED"] },
+          "evidence": { "type": "string" }
+        }
+      }
+    },
+    "blocker_reason": { "type": ["string", "null"] },
+    "summary": { "type": "string" }
+  }
+}

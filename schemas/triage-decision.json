@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TriageDecision",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "session_name",
+    "task_name",
+    "complexity",
+    "risk_overrides_triggered",
+    "requires_numerical_analyst",
+    "requires_computer_user",
+    "rationale",
+    "compact_hard_evals"
+  ],
+  "properties": {
+    "session_name": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 48
+    },
+    "task_name": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 48
+    },
+    "complexity": {
+      "type": "string",
+      "enum": ["Low", "Medium", "Complex"]
+    },
+    "risk_overrides_triggered": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "requires_numerical_analyst": { "type": "boolean" },
+    "requires_computer_user": { "type": "boolean" },
+    "primary_worker_role": {
+      "type": "string",
+      "enum": ["coder", "senior-coder", "content-writer", "computer-user", "numerical-analyst"]
+    },
+    "rationale": { "type": "string" },
+    "compact_hard_evals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "category", "criterion", "verification", "blocking"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "category": {
+            "type": "string",
+            "enum": ["functional", "performance", "quality", "edge_case", "security", "ux", "numerical"]
+          },
+          "criterion": { "type": "string" },
+          "verification": { "type": "string" },
+          "blocking": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

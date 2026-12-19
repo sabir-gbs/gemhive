@@ -1,0 +1,17 @@
+{
+  "gemini-protocol-virtual-wall": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|multi_replace_file_content|replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ../runner/virtual_wall_hook.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

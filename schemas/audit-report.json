@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AuditReport",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "task_name",
+    "subagent_name",
+    "auditor_lens",
+    "audit_round",
+    "verdict",
+    "criteria_scores",
+    "original_eval_verification",
+    "findings",
+    "cheat_signals_detected"
+  ],
+  "properties": {
+    "task_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48 },
+    "subagent_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 32 },
+    "auditor_lens": { "type": "string" },
+    "audit_round": { "type": "integer", "minimum": 1, "maximum": 6 },
+    "verdict": { "type": "string", "enum": ["CLEAN", "FINDINGS_REPORTED", "CHEAT_VIOLATION"] },
+    "criteria_scores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hard_eval_compliance",
+        "functional_correctness",
+        "edge_cases_error_handling",
+        "performance_efficiency",
+        "security_data_integrity",
+        "architecture_maintainability",
+        "code_output_quality",
+        "verification_test_coverage",
+        "observability_ops_readiness",
+        "docs_deliverable_clarity"
+      ],
+      "properties": {
+        "hard_eval_compliance": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "functional_correctness": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "edge_cases_error_handling": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "performance_efficiency": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "security_data_integrity": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "architecture_maintainability": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "code_output_quality": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "verification_test_coverage": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "observability_ops_readiness": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "docs_deliverable_clarity": { "type": "integer", "minimum": 0, "maximum": 10 }
+      }
+    },
+    "original_eval_verification": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "status", "note"],
+        "properties": {
+          "id": { "type": "string" },
+          "status": { "type": "string", "enum": ["VERIFIED_PASS", "FAILED", "INSUFFICIENT_EVIDENCE"] },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "finding_name",
+          "category",
+          "auditor_proposed_severity",
+          "affected_criterion",
+          "location",
+          "issue",
+          "remediation_hard_evals"
+        ],
+        "properties": {
+          "finding_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48 },
+          "category": {
+            "type": "string",
+            "enum": ["gap", "performance", "quality", "edge_case", "error", "security", "numerical"]
+          },
+          "auditor_proposed_severity": { "type": "string", "enum": ["critical", "high", "medium", "low"] },
+          "affected_criterion": {
+            "type": "string",
+            "enum": [
+              "hard_eval_compliance",
+              "functional_correctness",
+              "edge_cases_error_handling",
+              "performance_efficiency",
+              "security_data_integrity",
+              "architecture_maintainability",
+              "code_output_quality",
+              "verification_test_coverage",
+              "observability_ops_readiness",
+              "docs_deliverable_clarity"
+            ]
+          },
+          "location": { "type": "string" },
+          "issue": { "type": "string" },
+          "remediation_hard_evals": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "criterion", "verification"],
+              "properties": {
+                "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+                "criterion": { "type": "string" },
+                "verification": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "cheat_signals_detected": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

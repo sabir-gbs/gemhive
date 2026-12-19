@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ComputerUseReport",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "task_name",
+    "subagent_name",
+    "status",
+    "steps_executed",
+    "action_trace",
+    "screenshots_retained",
+    "eval_report",
+    "safety_gate_triggered"
+  ],
+  "properties": {
+    "task_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48 },
+    "subagent_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 32 },
+    "status": { "type": "string", "enum": ["COMPLETED", "STUCK_ESCALATE", "AWAITING_HUMAN", "BLOCKED"] },
+    "steps_executed": { "type": "integer", "minimum": 0, "maximum": 30 },
+    "action_trace": { "type": "array", "items": { "type": "string" } },
+    "screenshots_retained": { "type": "array", "maxItems": 5, "items": { "type": "string" } },
+    "eval_report": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "result", "evidence"],
+        "properties": {
+          "id": { "type": "string" },
+          "result": { "type": "string", "enum": ["PASS", "FAIL", "BLOCKED"] },
+          "evidence": { "type": "string" }
+        }
+      }
+    },
+    "safety_gate_triggered": { "type": "boolean" },
+    "safety_gate_reason": { "type": ["string", "null"] }
+  }
+}

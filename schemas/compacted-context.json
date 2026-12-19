@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CompactedContext",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["task_name", "source_label", "preserved_facts", "diff_or_log_summary", "omitted_noise"],
+  "properties": {
+    "task_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48 },
+    "source_label": { "type": "string" },
+    "preserved_facts": { "type": "array", "items": { "type": "string" } },
+    "diff_or_log_summary": { "type": "string" },
+    "omitted_noise": { "type": "array", "items": { "type": "string" } }
+  }
+}

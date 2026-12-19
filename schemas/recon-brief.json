@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ReconBrief",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["task_name", "subagent_name", "files_inspected", "key_findings", "open_risks"],
+  "properties": {
+    "task_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48 },
+    "subagent_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 32 },
+    "files_inspected": { "type": "array", "items": { "type": "string" } },
+    "key_findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["location", "summary"],
+        "properties": {
+          "location": { "type": "string" },
+          "summary": { "type": "string" }
+        }
+      }
+    },
+    "open_risks": { "type": "array", "items": { "type": "string" } }
+  }
+}

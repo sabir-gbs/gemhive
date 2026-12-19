@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "JudgeRuling",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "task_name",
+    "agent_name",
+    "ruling_authority",
+    "audit_round",
+    "triage_verdict",
+    "calibrated_criteria_scores",
+    "binding_work_order",
+    "deferred_low",
+    "ignored_slop",
+    "rationale"
+  ],
+  "properties": {
+    "task_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48 },
+    "agent_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 32 },
+    "ruling_authority": { "type": "string", "const": "FINAL_BINDING" },
+    "audit_round": { "type": "integer", "minimum": 1, "maximum": 6 },
+    "triage_verdict": {
+      "type": "string",
+      "enum": ["PASS_NO_ACTION", "PASS", "REMEDIATE", "ESCALATE_TO_USER", "REJECT", "CHEAT_VIOLATION"]
+    },
+    "calibrated_criteria_scores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hard_eval_compliance",
+        "functional_correctness",
+        "edge_cases_error_handling",
+        "performance_efficiency",
+        "security_data_integrity",
+        "architecture_maintainability",
+        "code_output_quality",
+        "verification_test_coverage",
+        "observability_ops_readiness",
+        "docs_deliverable_clarity"
+      ],
+      "properties": {
+        "hard_eval_compliance": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "functional_correctness": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "edge_cases_error_handling": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "performance_efficiency": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "security_data_integrity": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "architecture_maintainability": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "code_output_quality": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "verification_test_coverage": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "observability_ops_readiness": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "docs_deliverable_clarity": { "type": "integer", "minimum": 0, "maximum": 10 }
+      }
+    },
+    "binding_work_order": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "task_name",
+          "source_findings",
+          "judge_severity",
+          "assigned_complexity",
+          "assigned_role",
+          "location",
+          "remediation_directive",
+          "validated_hard_evals"
+        ],
+        "properties": {
+          "task_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48 },
+          "source_findings": { "type": "array", "items": { "type": "string" } },
+          "judge_severity": { "type": "string", "enum": ["CRITICAL", "HIGH", "MEDIUM"] },
+          "assigned_complexity": { "type": "string", "enum": ["Low", "Medium", "Complex"] },
+          "assigned_role": {
+            "type": "string",
+            "enum": ["coder", "senior-coder", "content-writer", "qa-engineer", "computer-user", "numerical-analyst"]
+          },
+          "location": { "type": "string" },
+          "remediation_directive": { "type": "string" },
+          "validated_hard_evals": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "criterion", "verification"],
+              "properties": {
+                "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+                "criterion": { "type": "string" },
+                "verification": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "deferred_low": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["finding_name", "judge_severity", "reason"],
+        "properties": {
+          "finding_name": { "type": "string" },
+          "judge_severity": { "type": "string", "const": "LOW" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "ignored_slop": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["finding_name", "judge_severity", "reason"],
+        "properties": {
+          "finding_name": { "type": "string" },
+          "judge_severity": { "type": "string", "const": "IGNORE" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "rationale": { "type": "string" }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QaVerification",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "task_name",
+    "subagent_name",
+    "test_files",
+    "held_out_test_files",
+    "covered_eval_ids",
+    "verification_commands",
+    "adversarial_cases",
+    "status"
+  ],
+  "properties": {
+    "task_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48 },
+    "subagent_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 32 },
+    "test_files": { "type": "array", "items": { "type": "string" } },
+    "held_out_test_files": { "type": "array", "items": { "type": "string" } },
+    "covered_eval_ids": { "type": "array", "items": { "type": "string" } },
+    "verification_commands": { "type": "array", "items": { "type": "string" } },
+    "adversarial_cases": { "type": "array", "items": { "type": "string" } },
+    "status": { "type": "string", "enum": ["READY", "FAILED_REPRO", "BLOCKED"] }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NumericalAnalysisReport",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "task_name",
+    "subagent_name",
+    "script_path",
+    "execution_command",
+    "verbatim_outputs",
+    "insights",
+    "anomalies_or_caveats",
+    "mental_math_used"
+  ],
+  "properties": {
+    "task_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48 },
+    "subagent_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 32 },
+    "script_path": { "type": "string" },
+    "execution_command": { "type": "string" },
+    "verbatim_outputs": { "type": "object" },
+    "insights": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "anomalies_or_caveats": { "type": "array", "items": { "type": "string" } },
+    "mental_math_used": { "type": "boolean", "const": false }
+  }
+}

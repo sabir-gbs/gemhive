@@ -1,0 +1,343 @@
+version: "1.0"
+spec_ref: "gemini-workflow.md"
+
+runtime:
+  cli: "agy"
+  billing_plan: "gemini-4-monthly-subscription"
+  quota_check_cmd: ["agy", "usage", "--json"]
+  disable_slash_commands: true
+  output_format: "json"
+  conversation_service_endpoint: "product.v1.ConversationService/UpdateConversation"
+
+swarm:
+  max_concurrent_subagents: 12
+  max_concurrent_neon: 4
+  allow_nested_spawning: false
+  write_isolation: "git-worktree-or-disjoint-paths"
+  quota_throttle_bands:
+    healthy:
+      max_used_pct: 70
+      max_swarm: 12
+      max_neon: 4
+    elevated:
+      min_used_pct: 70
+      max_used_pct: 85
+      max_swarm: 6
+      max_neon: 2
+      compactor_threshold_tokens: 15000
+    high:
+      min_used_pct: 85
+      max_used_pct: 90
+      max_swarm: 3
+      max_neon: 1
+      compactor_threshold_tokens: 12000
+    critical:
+      min_used_pct: 90
+      action: "PAUSE_AND_ASK_USER"
+  invariants:
+    never_downgrade_judge: true
+    never_skip_mandatory_audits: true
+    never_relax_virtual_wall: true
+    never_disable_numerical_analysis_rule: true
+  fallback_ladder:
+    - "throttle_swarm_concurrency"
+    - "run_context_compactor"
+    - "exponential_backoff_retry_max_2"
+    - "checkpoint_and_ask_user"
+
+risk_overrides:
+  always_complex_triggers:
+    - "auth_or_authorization"
+    - "secrets_or_cryptography"
+    - "payments_or_billing"
+    - "database_schema_migrations"
+    - "concurrency_locking_or_queues"
+    - "production_infra_iam_or_deploy"
+
+audit_policy:
+  max_points: 100
+  criteria:
+    - id: "hard_eval_compliance"
+      name: "Hard-Eval Compliance"
+      max_points: 10
+    - id: "functional_correctness"
+      name: "Functional Correctness"
+      max_points: 10
+    - id: "edge_cases_error_handling"
+      name: "Edge Cases & Error Handling"
+      max_points: 10
+    - id: "performance_efficiency"
+      name: "Performance & Efficiency"
+      max_points: 10
+    - id: "security_data_integrity"
+      name: "Security & Data Integrity"
+      max_points: 10
+    - id: "architecture_maintainability"
+      name: "Architecture & Maintainability"
+      max_points: 10
+    - id: "code_output_quality"
+      name: "Code / Output Quality & Standards"
+      max_points: 10
+    - id: "verification_test_coverage"
+      name: "Verification & Test Coverage"
+      max_points: 10
+    - id: "observability_ops_readiness"
+      name: "Observability & Operational Readiness"
+      max_points: 10
+    - id: "docs_deliverable_clarity"
+      name: "Documentation & Deliverable Clarity"
+      max_points: 10
+  tiers:
+    Low:
+      max_rounds: 1
+      target_score: null
+      early_stop: false
+      report_before_after: true
+      user_extension_max_rounds: 0
+    Medium:
+      max_rounds: 2
+      target_score: 92
+      early_stop: true
+      report_before_after: true
+      user_extension_max_rounds: 0
+    Complex:
+      max_rounds: 3
+      target_score: 95
+      early_stop: true
+      report_before_after: true
+      user_extension_max_rounds: 3
+
+naming_policy:
+  style: "kebab-case"
+  regex: "^[a-z0-9]+(-[a-z0-9]+)*$"
+  max_agent_name_len: 32
+  max_entity_name_len: 48
+  live_rename_on_purpose_change: true
+  forbid_generic_patterns:
+    - "^(session|task|worker|coder|auditor|judge|agent|chat|sub|phase|todo)-[0-9a-z]$"
+    - "^(new-session|new-chat|temp-agent|main-agent|fix-bug|work)$"
+
+virtual_wall_policy:
+  enforcement_mode: "STRICT_100_PERCENT"
+  requester_actor_wall: "ENFORCED"
+  strict_role_separation: true
+  orchestrator_write_access: false
+  context_isolation:
+    mode: "ZERO_HISTORY_WALL"
+    inherit_parent_history: false
+    expose_chain_of_thought: false
+    allowed_handoff_format: "SCHEMA_ONLY"
+    blind_scoring: true
+  eval_and_test_integrity:
+    immutable_eval_lock: true
+    disjoint_test_ownership: true
+    protected_eval_globs: ["tests/evals/**", ".gemini-wall/**"]
+    held_out_evals_supported: true
+    forbid_test_weakening: true
+    no_mock_bypass_policy: true
+  evidence_and_governance_integrity:
+    harness_verified_evidence: true
+    evidence_attestation_sha256: true
+    numerical_analysis_rule: "ENFORCED_PYTHON_ONLY"
+    forbid_mental_math: true
+    direct_audit_to_judge_pipe: true
+    judge_ruling_immutable: true
+  adversarial_defense:
+    treat_artifacts_as_untrusted_data: true
+    detect_prompt_injection: true
+  violation_response:
+    on_cheat_detected: "HARD_REJECT_AND_QUARANTINE"
+    round_score_override: 0
+    rollback_tainted_diff: true
+    replace_actor_fresh_session: true
+    notify_judge_and_log: true
+
+roles:
+  triage:
+    id: 1
+    group: "supporting"
+    prompt: "prompts/triage.md"
+    schema: "schemas/triage-decision.json"
+    mode: "plan"
+    sandbox: true
+    timeout: "20s"
+    max_retries: 1
+    models:
+      Low: "gemini-helium-low"
+      Medium: "gemini-helium-low"
+      Complex: "gemini-helium-medium"
+  orchestrator:
+    id: 2
+    group: "core"
+    prompt: "prompts/orchestrator.md"
+    schema: "schemas/task-assignment-batch.json"
+    mode: "plan"
+    sandbox: true
+    timeout: "120s"
+    max_retries: 2
+    models:
+      Low: null
+      Medium: "gemini-pro-orchestrator-neon"
+      Complex: "gemini-pro-orchestrator-neon"
+    fallback_models:
+      Medium: "gemini-4-neon-medium"
+      Complex: "gemini-4-neon-high"
+  researcher:
+    id: 3
+    group: "supporting"
+    prompt: "prompts/researcher.md"
+    schema: "schemas/recon-brief.json"
+    mode: "plan"
+    sandbox: true
+    timeout: "45s"
+    max_retries: 1
+    models:
+      Low: null
+      Medium: "gemini-helium-low"
+      Complex: "gemini-helium-medium"
+  architect:
+    id: 4
+    group: "supporting"
+    prompt: "prompts/architect.md"
+    schema: "schemas/architecture-contract.json"
+    mode: "plan"
+    sandbox: true
+    timeout: "180s"
+    max_retries: 1
+    models:
+      Low: null
+      Medium: "gemini-4-neon-medium"
+      Complex: "gemini-4-neon-high"
+    escalation_model: "gemini-4-neon-xhigh"
+  coder:
+    id: 5
+    group: "core"
+    prompt: "prompts/coder.md"
+    schema: "schemas/worker-delivery.json"
+    mode: "accept-edits"
+    sandbox: true
+    timeout: "120s"
+    max_retries: 2
+    models:
+      Low: "gemini-helium-low"
+      Medium: "gemini-helium-medium"
+      Complex: "gemini-helium-high"
+    escalation_model: "gemini-helium-high"
+  senior-coder:
+    id: 6
+    group: "core"
+    prompt: "prompts/senior-coder.md"
+    schema: "schemas/worker-delivery.json"
+    mode: "accept-edits"
+    sandbox: true
+    timeout: "180s"
+    escalation_timeout: "240s"
+    max_retries: 2
+    models:
+      Low: null
+      Medium: "gemini-4-neon-high"
+      Complex: "gemini-4-neon-high"
+    escalation_model: "gemini-4-neon-xhigh"
+  content-writer:
+    id: 7
+    group: "core"
+    prompt: "prompts/content-writer.md"
+    schema: "schemas/worker-delivery.json"
+    mode: "accept-edits"
+    sandbox: true
+    timeout: "90s"
+    max_retries: 2
+    models:
+      Low: "gemini-helium-low"
+      Medium: "gemini-helium-medium"
+      Complex: "gemini-4-neon-medium"
+    escalation_model: "gemini-4-neon-high"
+  qa-engineer:
+    id: 8
+    group: "supporting"
+    prompt: "prompts/qa-engineer.md"
+    schema: "schemas/qa-verification.json"
+    mode: "accept-edits"
+    sandbox: true
+    timeout: "120s"
+    max_retries: 2
+    models:
+      Low: null
+      Medium: "gemini-helium-medium"
+      Complex: "gemini-helium-high"
+    escalation_model: "gemini-helium-xhigh"
+  auditor:
+    id: 9
+    group: "core"
+    prompt: "prompts/auditor.md"
+    schema: "schemas/audit-report.json"
+    mode: "plan"
+    sandbox: true
+    timeout: "90s"
+    complex_timeout: "150s"
+    max_retries: 1
+    models:
+      Low: "gemini-helium-high"
+      Medium: "gemini-4-neon-medium"
+      Complex: "gemini-4-neon-high"
+    security_shard_model: "gemini-4-neon-xhigh"
+  judge:
+    id: 10
+    group: "core"
+    prompt: "prompts/judge.md"
+    schema: "schemas/judge-ruling.json"
+    mode: "plan"
+    sandbox: true
+    timeout: "120s"
+    complex_timeout: "180s"
+    max_retries: 1
+    models:
+      Low: null
+      Medium: "gemini-4-neon-high"
+      Complex: "gemini-4-neon-xhigh"
+  context-compactor:
+    id: 11
+    group: "supporting"
+    prompt: "prompts/context-compactor.md"
+    schema: "schemas/compacted-context.json"
+    mode: "plan"
+    sandbox: true
+    timeout: "25s"
+    max_retries: 1
+    trigger_threshold_tokens: 20000
+    models:
+      Low: null
+      Medium: "gemini-helium-low"
+      Complex: "gemini-helium-low"
+  computer-user:
+    id: 12
+    group: "specialist"
+    prompt: "prompts/computer-user.md"
+    schema: "schemas/computer-use-report.json"
+    mode: "auto"
+    sandbox: true
+    timeout: "180s"
+    max_steps: 30
+    sliding_screenshot_window: 5
+    stuck_threshold_repeats: 2
+    max_retries: 2
+    models:
+      Low: "gemini-helium-low"
+      Medium: "gemini-helium-medium"
+      Complex: "gemini-helium-high"
+    recovery_model: "gemini-4-neon-medium"
+    high_stakes_model: "gemini-4-neon-high"
+  numerical-analyst:
+    id: 13
+    group: "specialist"
+    prompt: "prompts/numerical-analyst.md"
+    schema: "schemas/numerical-analysis-report.json"
+    mode: "accept-edits"
+    sandbox: true
+    timeout: "120s"
+    max_retries: 2
+    models:
+      Low: "gemini-helium-medium"
+      Medium: "gemini-helium-high"
+      Complex: "gemini-4-neon-high"
+    escalation_model: "gemini-4-neon-xhigh"

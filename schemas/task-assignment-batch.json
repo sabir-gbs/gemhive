@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TaskAssignmentBatch",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "session_name",
+    "sub_session_name",
+    "orchestrator_name",
+    "complexity",
+    "tasks",
+    "auditor_shards"
+  ],
+  "properties": {
+    "session_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48 },
+    "sub_session_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48 },
+    "orchestrator_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 32 },
+    "complexity": { "type": "string", "enum": ["Medium", "Complex"] },
+    "renamed_from": { "type": ["string", "null"] },
+    "tasks": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "task_name",
+          "subagent_name",
+          "assigned_role",
+          "complexity",
+          "owned_paths",
+          "objective",
+          "context_refs",
+          "constraints",
+          "hard_evals"
+        ],
+        "properties": {
+          "task_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48 },
+          "subagent_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 32 },
+          "assigned_role": {
+            "type": "string",
+            "enum": [
+              "researcher",
+              "architect",
+              "coder",
+              "senior-coder",
+              "content-writer",
+              "qa-engineer",
+              "computer-user",
+              "numerical-analyst"
+            ]
+          },
+          "complexity": { "type": "string", "enum": ["Low", "Medium", "Complex"] },
+          "owned_paths": { "type": "array", "items": { "type": "string" } },
+          "objective": { "type": "string" },
+          "context_refs": { "type": "array", "items": { "type": "string" } },
+          "constraints": { "type": "array", "items": { "type": "string" } },
+          "hard_evals": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "category", "criterion", "verification", "blocking"],
+              "properties": {
+                "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+                "category": {
+                  "type": "string",
+                  "enum": ["functional", "performance", "quality", "edge_case", "security", "ux", "numerical"]
+                },
+                "criterion": { "type": "string" },
+                "verification": { "type": "string" },
+                "blocking": { "type": "boolean" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "auditor_shards": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["subagent_name", "lens", "scope_paths", "security_shard"],
+        "properties": {
+          "subagent_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 32 },
+          "lens": { "type": "string" },
+          "scope_paths": { "type": "array", "items": { "type": "string" } },
+          "security_shard": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArchitectureContract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "task_name",
+    "agent_name",
+    "summary",
+    "interfaces",
+    "disjoint_ownership",
+    "non_functional_invariants",
+    "acceptance_hard_evals"
+  ],
+  "properties": {
+    "task_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48 },
+    "agent_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 32 },
+    "summary": { "type": "string" },
+    "interfaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "contract", "owner_role"],
+        "properties": {
+          "name": { "type": "string" },
+          "contract": { "type": "string" },
+          "owner_role": { "type": "string" }
+        }
+      }
+    },
+    "disjoint_ownership": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["workstream", "role", "owned_paths"],
+        "properties": {
+          "workstream": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "role": { "type": "string" },
+          "owned_paths": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "non_functional_invariants": { "type": "array", "items": { "type": "string" } },
+    "acceptance_hard_evals": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "category", "criterion", "verification", "blocking"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "category": { "type": "string" },
+          "criterion": { "type": "string" },
+          "verification": { "type": "string" },
+          "blocking": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}
