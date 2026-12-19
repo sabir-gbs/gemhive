@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="./assets/gemhive-icon.png" alt="Gemhive icon" width="128" />
+  <img src="./assets/gemhive-icon.png" alt="GemHive icon" width="128" />
 </p>
 
-# Gemhive
+# GemHive
 
-Most people complain about Gemini 4 and Antigravity that the caching is horrible. This is why I created Gemhive to maximize the productivity of Gemini 4 Neon and Gemini 4 Helium with variety of specific roles.
+Most people complain about Gemini 4 and Antigravity that the caching is horrible. This is why I created GemHive to maximize the productivity of Gemini 4 Neon and Gemini 4 Helium with variety of specific roles.
 
 Run in your terminal (or paste into Antigravity):
 
@@ -12,9 +12,9 @@ Run in your terminal (or paste into Antigravity):
 curl -fsSL https://raw.githubusercontent.com/sabir-gbs/gemhive/main/install.sh | bash
 ```
 
-Gemhive is a **13-role, Max-12 swarm** multi-agent workflow built for the **Gemini 4 monthly subscription plan** on the Antigravity CLI (`agy`)—no separate API keys or pay-per-token billing. Instead of letting one bloated conversation drift, bust prefix caches, burn weekly Neon quota on routine work, or grade its own mistakes, Gemhive enforces **prefix-cache-first prompt ordering**, **strict complexity routing**, **fresh-context Virtual Wall isolation**, **10-criteria Before/After scoring**, **higher-quality Judge anti-slop finality**, and **deterministic Python-only math**.
+GemHive is a **13-role, Max-12 swarm** multi-agent workflow built for the **Gemini 4 monthly subscription plan** on the Antigravity CLI (`agy`)—no separate API keys or pay-per-token billing. Instead of letting one bloated conversation drift, bust prefix caches, burn weekly Neon quota on routine work, or grade its own mistakes, GemHive enforces **prefix-cache-first prompt ordering**, **strict complexity routing**, **fresh-context Virtual Wall isolation**, **10-criteria Before/After scoring**, **higher-quality Judge anti-slop finality**, and **deterministic Python-only math**.
 
-In our first live dogfooding run auditing [gemhive.md](./gemhive.md) across 37 isolated `agy -p` calls, Gemhive achieved an **`85.10%` prefix cache hit rate (`21,043,987` cached tokens read)** and drove the specification from **`58/100 → 87/100 → 94/100 → 99/100`** by Round 3.
+In our first live dogfooding run auditing [gemhive.md](./gemhive.md) across 37 isolated `agy -p` calls, GemHive achieved an **`85.10%` prefix cache hit rate (`21,043,987` cached tokens read)** and drove the specification from **`58/100 → 87/100 → 94/100 → 99/100`** by Round 3.
 
 ---
 
@@ -122,7 +122,7 @@ Every policy below is enforced mechanically in [workflow-config.yaml](./workflow
 
 Every task runs through a strict, complexity-routed pipeline designed to protect your weekly subscription quota while enforcing production rigor:
 
-1. **Quota Preflight & Adaptive Throttling (`agy usage --json`):** Before spawning agents, Gemhive checks live Gemini 5-hour and weekly quota via deterministic Python (`Decimal`). Healthy (`< 70%`) allows the full **Max-12 swarm / Max-4 Neon** ceiling; elevated (`70%–<85%`) throttles to `6 / 2`; high (`85%–<90%`) throttles to `3 / 1`; critical (`>= 90%`) pauses and asks for user authorization.
+1. **Quota Preflight & Adaptive Throttling (`agy usage --json`):** Before spawning agents, GemHive checks live Gemini 5-hour and weekly quota via deterministic Python (`Decimal`). Healthy (`< 70%`) allows the full **Max-12 swarm / Max-4 Neon** ceiling; elevated (`70%–<85%`) throttles to `6 / 2`; high (`85%–<90%`) throttles to `3 / 1`; critical (`>= 90%`) pauses and asks for user authorization.
 2. **Complexity Triage & Risk Overrides:** `Triage` classifies incoming work as **Low**, **Medium**, or **Complex** and assigns a concise purpose-driven `kebab-case` session name (live-updated via `product.v1.ConversationService/UpdateConversation` whenever scope shifts). Tasks touching auth, secrets, crypto, billing, DB migrations, concurrency, or prod infra automatically force **Complex**.
 3. **Analyze-First, Contract-First Planning:** On Medium/Complex build tasks, parallel `Researcher` agents map callers, reusable helpers, and untouched files so builders make the **minimal surgical diff**. On Complex builds, `Architect / Planner` locks interfaces and strictly disjoint `owned_paths` before any code is written.
 4. **Hard-Eval Driven Parallel Execution:** `Orchestrator` never hands off vague prompts. Every worker assignment carries binary, objectively verifiable `hard_evals[]`, locked with a SHA-256 `EvalLock` on Medium/Complex builds and remediation waves (excluding Low builds). Parallel write workers run in conflict-free waves; `--use-worktrees` isolates parallel Medium/Complex `--workflow build` workers only in ephemeral detached git worktrees.
@@ -137,7 +137,7 @@ Every task runs through a strict, complexity-routed pipeline designed to protect
 8. **Bounded Rounds, Deterministic Scoring & Zero Duplicate Audits:**
    - **Low:** 1 audit round reporting `/100` score.
    - **Medium:** Up to 2 rounds targeting `>= 92/100` with `0 CRITICAL` (early-stops on target or empty `binding_work_order`).
-   - **Complex:** Up to 3 rounds targeting **`>= 95/100`** with `0 CRITICAL` (early-stops on target or empty `binding_work_order`). Round `N`'s post-remediation `after_judge` carries straight into Round `N+1` (zero duplicate inter-round audits). If Round 3 finishes below `95/100` or with `CRITICAL > 0`, Gemhive checkpoints state and asks the user whether to authorize **up to 3 additional rounds (Rounds 4–6)**.
+   - **Complex:** Up to 3 rounds targeting **`>= 95/100`** with `0 CRITICAL` (early-stops on target or empty `binding_work_order`). Round `N`'s post-remediation `after_judge` carries straight into Round `N+1` (zero duplicate inter-round audits). If Round 3 finishes below `95/100` or with `CRITICAL > 0`, GemHive checkpoints state and asks the user whether to authorize **up to 3 additional rounds (Rounds 4–6)**.
    - All `/100` totals, `+Δ` deltas, and telemetry summaries are computed in Python (`decimal.Decimal`)—never mentally by an LLM.
 
 ---
@@ -168,7 +168,7 @@ python3 -m unittest discover -s tests -v
 gemhive --dry-run
 ```
 
-### 4. Run Gemhive From Any Repository
+### 4. Run GemHive From Any Repository
 ```bash
 # Audit & optimize an existing file or specification
 gemhive \
