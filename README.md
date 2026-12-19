@@ -23,14 +23,26 @@ python3 -m runner.swarm_runner --dry-run
 ```
 Checks all 14 prompts, all 11 JSON schemas, and live Gemini subscription quota via `agy usage --json` + Python `Decimal` (`numerical-analysis` rule). Automatically pauses if weekly or 5-hour quota utilization is `>= 90%`.
 
-### 3. Run the Workflow on a Target
+### 3. Run the Workflow From Any Repo (`gemini-workflow` Global CLI)
+Installed globally at `~/.local/bin/gemini-workflow` (with skill linked at `~/.gemini/config/skills/gemini-protocol`):
+
 ```bash
-python3 -m runner.swarm_runner \
+# Audit & optimize an existing file or codebase
+gemini-workflow \
+  --workflow audit \
   --objective "Audit and optimize gemini-workflow.md" \
   --target gemini-workflow.md
+
+# Full end-to-end build + deterministic test gate + isolated git worktrees + audit/judge loop
+gemini-workflow \
+  --workflow build \
+  --objective "Implement webhook retry queue" \
+  --target src/webhooks/ \
+  --verify-cmd "python3 -m unittest discover -s tests" \
+  --use-worktrees
 ```
 - Live progress streams to `stderr`; final JSON summary + Before/After scorecard prints to `stdout`.
-- Sealed round artifacts (`round-N-audit-pipe.json`, `round-N-judge-ruling.json`, `state.json`) save under `.gemini-wall/runs/<session-name>/`.
+- Sealed round artifacts (`round-N-audit-pipe.json`, `round-N-judge-ruling.json`, `telemetry.jsonl`, `state.json`) save under `.gemini-wall/runs/<session-name>/`.
 
 ### 4. Resume for User-Authorized Extra Rounds (Rounds 4–6)
 If a Complex task finishes Round 3 below `95/100`, resume cleanly from the saved checkpoint:

@@ -29,11 +29,13 @@ from runner.swarm_runner import (
     parse_quota_status,
     partition_conflict_free_batches,
     run_audit_workflow,
+    run_deterministic_verify_gate,
     save_run_checkpoint,
     summarize_telemetry,
     validate_repo_assets,
 )
 from runner.virtual_wall_hook import evaluate_hook
+from runner.worktree import IsolatedWorktree
 from runner.wall import (
     CheatViolationError,
     EvalLock,
@@ -464,6 +466,161 @@ class TestSwarmRunnerConfigAndQuota(unittest.TestCase):
             self.assertEqual(rep["weakest_round1_criteria"][0]["criterion"], "edge_cases_error_handling")
             self.assertTrue(rep["auto_apply_forbidden"])
             self.assertGreaterEqual(len(rep["deterministic_recommendations"]), 3)
+
+    def test_deterministic_verify_gate_pass_and_fail(self) -> None:
+        ok, ev = run_deterministic_verify_gate(["python3 -c 'print(123)'"], Path("."))
+        self.assertTrue(ok)
+        self.assertEqual(len(ev), 1)
+        self.assertEqual(ev[0]["exit_code"], 0)
+        self.assertEqual(len(ev[0]["attestation_sha256"]), 64)
+
+        ok_fail, ev_fail = run_deterministic_verify_gate(["python3 -c 'import sys; sys.exit(2)'"], Path("."))
+        self.assertFalse(ok_fail)
+        self.assertEqual(ev_fail[0]["exit_code"], 2)
+
+    def test_isolated_worktree_applies_clean_diff_and_rejects_cheat_without_pollution(self) -> None:
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            subprocess.run(["git", "init", "-b", "main"], cwd=str(ws), check=True, capture_output=True)
+            subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=str(ws), check=True)
+            subprocess.run(["git", "config", "user.name", "Test"], cwd=str(ws), check=True)
+            (ws / "app.py").write_text("def add(a: int, b: int) -> int:\n    return a + b\n", encoding="utf-8")
+            subprocess.run(["git", "add", "app.py"], cwd=str(ws), check=True)
+            subprocess.run(["git", "commit", "-m", "init"], cwd=str(ws), check=True, capture_output=True)
+
+            # 1. Clean edit inside isolated worktree applies cleanly to main workspace
+            with IsolatedWorktree(ws, "coder-clean-multiply") as wt_dir:
+                (wt_dir / "app.py").write_text(
+                    "def add(a: int, b: int) -> int:\n    return a + b\n\ndef mul(a: int, b: int) -> int:\n    return a * b\n",
+                    encoding="utf-8",
+                )
+                wt = IsolatedWorktree(ws, "coder-clean-multiply")
+                wt.worktree_dir = wt_dir
+                changed = wt.verify_and_apply_to_main(["app.py"])
+                self.assertEqual(changed, ["app.py"])
+            self.assertIn("def mul", (ws / "app.py").read_text(encoding="utf-8"))
+
+            # Commit clean change before cheat test
+            subprocess.run(["git", "add", "app.py"], cwd=str(ws), check=True)
+            subprocess.run(["git", "commit", "-m", "add mul"], cwd=str(ws), check=True, capture_output=True)
+
+            # 2. Tainted cheat edit inside isolated worktree raises CheatViolationError & leaves main untouched
+            with self.assertRaises(CheatViolationError):
+                with IsolatedWorktree(ws, "coder-cheat-skip") as wt_dir:
+                    (wt_dir / "app.py").write_text("@pytest.mark.skip('cheat')\ndef x(): pass\n", encoding="utf-8")
+                    wt = IsolatedWorktree(ws, "coder-cheat-skip")
+                    wt.worktree_dir = wt_dir
+                    wt.verify_and_apply_to_main(["app.py"])
+            self.assertNotIn("pytest.mark.skip", (ws / "app.py").read_text(encoding="utf-8"))
+            self.assertFalse((ws / ".gemini-wall" / "worktrees" / "coder-cheat-skip").exists())
+
+    def test_build_workflow_runs_recon_architect_build_verify_and_audit(self) -> None:
+        import asyncio
+        from unittest.mock import patch
+
+        cfg = load_config()
+        roles_executed: list[str] = []
+
+        async def fake_invoke(self_ctrl, *, role_name, **kwargs):
+            roles_executed.append(role_name)
+            if role_name == "triage":
+                return {
+                    "session_name": "build-cache-feature",
+                    "task_name": "build-cache-layer",
+                    "complexity": "Complex",
+                    "risk_overrides_triggered": ["concurrency_locking_or_queues"],
+                    "requires_numerical_analyst": False,
+                    "requires_computer_user": False,
+                    "rationale": "Complex build",
+                    "compact_hard_evals": [],
+                }
+            if role_name == "researcher":
+                return {"task_name": "recon-cache", "subagent_name": "researcher-recon-scope-1", "files_inspected": ["app.py"], "key_findings": [], "open_risks": []}
+            if role_name == "architect":
+                return {
+                    "task_name": "architect-cache",
+                    "agent_name": "architect-contract-spec",
+                    "summary": "Lock cache interface",
+                    "interfaces": [],
+                    "disjoint_ownership": [],
+                    "non_functional_invariants": [],
+                    "acceptance_hard_evals": [{"id": "eval-cache", "category": "functional", "criterion": "ok", "verification": "test", "blocking": True}],
+                }
+            if role_name == "orchestrator":
+                return {
+                    "session_name": "build-cache-feature",
+                    "sub_session_name": "build-cache-impl",
+                    "orchestrator_name": "orchestrator-eval-planner",
+                    "complexity": "Complex",
+                    "tasks": [
+                        {
+                            "task_name": "implement-cache-core",
+                            "subagent_name": "senior-coder-cache",
+                            "assigned_role": "senior-coder",
+                            "complexity": "Complex",
+                            "owned_paths": ["app.py"],
+                            "objective": "Implement cache",
+                            "context_refs": ["app.py"],
+                            "constraints": [],
+                            "hard_evals": [{"id": "eval-cache", "category": "functional", "criterion": "ok", "verification": "test", "blocking": True}],
+                        }
+                    ],
+                    "auditor_shards": [{"subagent_name": "auditor-cache-core", "lens": "correctness", "scope_paths": ["app.py"], "security_shard": False}],
+                }
+            if role_name == "senior-coder":
+                return {"task_name": "implement-cache-core", "subagent_name": "senior-coder-cache", "status": "COMPLETED", "artifacts": ["app.py"], "eval_report": [], "summary": "Built"}
+            if role_name == "auditor":
+                return {
+                    "task_name": "audit-cache",
+                    "subagent_name": "auditor-cache-core",
+                    "auditor_lens": "correctness",
+                    "audit_round": 1,
+                    "verdict": "CLEAN",
+                    "criteria_scores": _scores(10),
+                    "original_eval_verification": [],
+                    "findings": [],
+                    "cheat_signals_detected": [],
+                }
+            return {
+                "task_name": "judge-cache-r1",
+                "agent_name": "judge-build-cache-r1",
+                "ruling_authority": "FINAL_BINDING",
+                "audit_round": 1,
+                "triage_verdict": "PASS_NO_ACTION",
+                "calibrated_criteria_scores": _scores(10),
+                "binding_work_order": [],
+                "deferred_low": [],
+                "ignored_slop": [],
+                "rationale": "Clean 100/100",
+            }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            (ws / "app.py").write_text("x = 1\n", encoding="utf-8")
+            with (
+                patch("runner.swarm_runner.check_live_quota") as mock_q,
+                patch("runner.swarm_runner.rename_live_session", return_value=False),
+                patch("runner.swarm_runner._git_diff", return_value=""),
+                patch("runner.swarm_runner.SwarmController.invoke_role", new=fake_invoke),
+            ):
+                mock_q.return_value = parse_quota_status(
+                    json.dumps({"command": {"data": {"groups": [{"name": "Gemini Models", "buckets": [{"id": "gemini-weekly", "remaining_fraction": 0.99, "reset_time": ""}]}]}}}),
+                    cfg,
+                )
+                result = asyncio.run(
+                    run_audit_workflow(
+                        objective="Build cache",
+                        target_paths=["app.py"],
+                        workspace=ws,
+                        config=cfg,
+                        workflow_mode="build",
+                        verify_cmds=["python3 -c 'print(1)'"],
+                    )
+                )
+        self.assertEqual(result["gate_status"], "DONE_EARLY_STOP")
+        self.assertEqual(roles_executed, ["triage", "researcher", "architect", "orchestrator", "senior-coder", "auditor", "judge"])
 
     def test_multi_round_carries_forward_after_judge_without_duplicate_audit(self) -> None:
         import asyncio

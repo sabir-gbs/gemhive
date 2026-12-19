@@ -14,6 +14,7 @@ import argparse
 import asyncio
 import json
 import os
+import shlex
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -36,12 +37,14 @@ from runner.naming import rename_live_session, validate_kebab_name
 from runner.wall import (
     CheatViolationError,
     EvalLock,
+    attest_command,
     lock_judge_ruling,
     scan_diff_for_cheating,
     seal_direct_audit_pipe,
     verify_citations,
     verify_requester_actor_wall,
 )
+from runner.worktree import IsolatedWorktree
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -360,6 +363,36 @@ def make_unique_subagent_name(role_name: str, task_name: str, used_names: set[st
     return validate_kebab_name(candidate, kind="subagent")
 
 
+def run_deterministic_verify_gate(
+    verify_cmds: Sequence[str],
+    workspace: Path,
+) -> tuple[bool, list[dict[str, Any]]]:
+    """Run deterministic build/lint/test commands via harness attestation BEFORE waking LLM Auditors."""
+    if not verify_cmds:
+        return True, []
+    evidence_list: list[dict[str, Any]] = []
+    all_passed = True
+    for raw_cmd in verify_cmds:
+        argv = shlex.split(raw_cmd)
+        if not argv:
+            continue
+        ev = attest_command(argv, workspace)
+        record = {
+            "command": raw_cmd,
+            "exit_code": ev.exit_code,
+            "stdout": ev.stdout[-4000:],
+            "stderr": ev.stderr[-4000:],
+            "attestation_sha256": ev.attestation_sha256,
+        }
+        evidence_list.append(record)
+        if ev.exit_code != 0:
+            all_passed = False
+            _log_progress(f"DETERMINISTIC GATE FAILED: '{raw_cmd}' exited {ev.exit_code}")
+        else:
+            _log_progress(f"deterministic gate PASS: '{raw_cmd}' (sha256={ev.attestation_sha256[:12]})")
+    return all_passed, evidence_list
+
+
 def rollback_workspace_paths(workspace: Path, paths: Sequence[str]) -> None:
     """Rollback tainted diffs on CheatViolationError (`rollback_tainted_diff: true`).
 
@@ -434,6 +467,7 @@ class SwarmController:
         security_shard: bool = False,
         shard_tier: str | None = None,
         delta_clean: bool = False,
+        cwd_override: Path | None = None,
     ) -> dict[str, Any]:
         validate_kebab_name(actor_name, kind="subagent")
         verify_requester_actor_wall(
@@ -469,12 +503,13 @@ class SwarmController:
 
         max_retries = int(self.config["roles"][role_name].get("max_retries", 1))
         backoff_schedule = [5, 15]
+        run_cwd = str((cwd_override or self.workspace).resolve())
 
         async def _run_once() -> dict[str, Any]:
             _log_progress(f"spawn role={role_name} actor={actor_name} model={model_id}")
             proc = await asyncio.create_subprocess_exec(
                 *cmd,
-                cwd=str(self.workspace),
+                cwd=run_cwd,
                 env=env,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
@@ -561,6 +596,9 @@ async def run_audit_workflow(
     target_paths: Sequence[str],
     workspace: Path,
     config: dict[str, Any],
+    workflow_mode: str = "audit",
+    verify_cmds: Sequence[str] = (),
+    use_worktrees: bool = False,
     authorize_critical_quota: bool = False,
     authorized_extra_rounds: int = 0,
     resume_state_path: Path | None = None,
@@ -611,6 +649,8 @@ async def run_audit_workflow(
     state_root = workspace / config["runtime"].get("state_dir", ".gemini-wall/runs")
 
     pending_judge_ruling: dict[str, Any] | None = None
+    used_worker_names: set[str] = set()
+    deterministic_evidence: list[dict[str, Any]] = []
     if resume_state_path is not None:
         prior = load_run_checkpoint(resume_state_path)
         session_name = prior["session_name"]
@@ -631,12 +671,48 @@ async def run_audit_workflow(
             actor_name="triage-request-router",
             role_name="triage",
             tier="Low",
-            payload={"objective": objective, "target_paths": list(target_paths)},
+            payload={"objective": objective, "target_paths": list(target_paths), "workflow_mode": workflow_mode},
         )
         session_name = validate_kebab_name(triage["session_name"], kind="session")
         tier = triage["complexity"]
         rename_live_session(session_name)
-        _log_progress(f"triage complete session={session_name} complexity={tier}")
+        _log_progress(f"triage complete session={session_name} complexity={tier} mode={workflow_mode}")
+
+        recon_briefs: list[dict[str, Any]] = []
+        arch_contract: dict[str, Any] | None = None
+
+        # Optional Build-mode Recon Swarm & Architect / Planner
+        if workflow_mode == "build" and tier in {"Medium", "Complex"}:
+            recon_targets = list(target_paths) or ["."]
+            if tier == "Complex" or len(recon_targets) > 3:
+                _log_progress(f"launching Recon Swarm ({len(recon_targets)} target(s))")
+                async def _run_recon(idx: int, path_item: str) -> dict[str, Any]:
+                    actor = make_unique_subagent_name("researcher", f"recon-scope-{idx}", used_worker_names)
+                    return await controller.invoke_role(
+                        requester_id="triage-request-router",
+                        actor_name=actor,
+                        role_name="researcher",
+                        tier=tier,
+                        payload={"objective": objective, "scope_path": path_item},
+                    )
+                recon_briefs = await asyncio.gather(
+                    *[_run_recon(i + 1, p) for i, p in enumerate(recon_targets[:5])]
+                )
+
+            if tier == "Complex":
+                _log_progress("launching Architect / Planner for interface contracts & disjoint ownership")
+                arch_contract = await controller.invoke_role(
+                    requester_id="triage-request-router",
+                    actor_name="architect-contract-spec",
+                    role_name="architect",
+                    tier="Complex",
+                    payload={
+                        "session_name": session_name,
+                        "objective": objective,
+                        "target_paths": list(target_paths),
+                        "recon_briefs": recon_briefs,
+                    },
+                )
 
         # 2. Orchestrator hard-eval checklist & auditor shard plan (Medium / Complex)
         if tier in {"Medium", "Complex"}:
@@ -649,7 +725,10 @@ async def run_audit_workflow(
                     "session_name": session_name,
                     "objective": objective,
                     "target_paths": list(target_paths),
+                    "workflow_mode": workflow_mode,
                     "triage": triage,
+                    "recon_briefs": recon_briefs,
+                    "architecture_contract": arch_contract,
                 },
             )
             hard_evals = [ev for t in plan["tasks"] for ev in t["hard_evals"]]
@@ -661,8 +740,76 @@ async def run_audit_workflow(
                     "security_shard": False,
                 }
             ]
+            # Full Build Swarm execution before Audit loop when workflow_mode == "build"
+            if workflow_mode == "build" and plan["tasks"]:
+                eval_lock = EvalLock.create(hard_evals, workspace)
+                build_tasks = plan["tasks"]
+                build_batches = partition_conflict_free_batches(
+                    [
+                        {**t, "location": t["owned_paths"][0] if t.get("owned_paths") else (target_paths[0] if target_paths else ".")}
+                        for t in build_tasks
+                    ],
+                    target_paths,
+                )
+                _log_progress(f"[BUILD] executing {len(build_tasks)} task(s) across {len(build_batches)} parallel wave(s)")
+                try:
+                    for w_idx, batch in enumerate(build_batches, start=1):
+                        async def _run_build_task(task_item: dict[str, Any], fallback_owned: list[str]) -> dict[str, Any]:
+                            owned = task_item.get("owned_paths") or fallback_owned
+                            actor = make_unique_subagent_name(
+                                task_item["assigned_role"], task_item["task_name"], used_worker_names
+                            )
+                            if use_worktrees:
+                                with IsolatedWorktree(workspace, actor) as wt_dir:
+                                    delivery = await controller.invoke_role(
+                                        requester_id="orchestrator-eval-planner",
+                                        actor_name=actor,
+                                        role_name=task_item["assigned_role"],
+                                        tier=task_item["complexity"],
+                                        owned_paths=owned,
+                                        cwd_override=wt_dir,
+                                        payload={"session_name": session_name, "task_assignment": task_item},
+                                    )
+                                    # Verify & apply clean diff from ephemeral worktree to main workspace
+                                    wt = IsolatedWorktree(workspace, actor)
+                                    wt.worktree_dir = wt_dir
+                                    wt.verify_and_apply_to_main(owned)
+                                    return delivery
+                            return await controller.invoke_role(
+                                requester_id="orchestrator-eval-planner",
+                                actor_name=actor,
+                                role_name=task_item["assigned_role"],
+                                tier=task_item["complexity"],
+                                owned_paths=owned,
+                                payload={"session_name": session_name, "task_assignment": task_item},
+                            )
+                        _log_progress(f"[BUILD] wave {w_idx}/{len(build_batches)} ({len(batch)} concurrent worker(s))")
+                        deliveries = await asyncio.gather(*[_run_build_task(t, own) for t, own in batch])
+                        for d in deliveries:
+                            verify_citations(d.get("artifacts", []), workspace, strict_raise=True)
+
+                    eval_lock.verify(hard_evals, workspace)
+                    if not use_worktrees:
+                        cheat_hits = scan_diff_for_cheating(_git_diff(workspace))
+                        if cheat_hits:
+                            raise CheatViolationError(f"CHEAT_VIOLATION in build diff: {cheat_hits}")
+                except CheatViolationError:
+                    if not use_worktrees:
+                        rollback_workspace_paths(workspace, target_paths)
+                    raise
         else:
             hard_evals = triage["compact_hard_evals"]
+            if workflow_mode == "build":
+                role_low = triage.get("primary_worker_role") or "coder"
+                actor_low = make_unique_subagent_name(role_low, triage["task_name"], used_worker_names)
+                await controller.invoke_role(
+                    requester_id="triage-request-router",
+                    actor_name=actor_low,
+                    role_name=role_low,
+                    tier="Low",
+                    owned_paths=target_paths,
+                    payload={"session_name": session_name, "objective": objective, "hard_evals": hard_evals},
+                )
             shards = [
                 {
                     "subagent_name": "auditor-simple-check",
@@ -671,12 +818,21 @@ async def run_audit_workflow(
                     "security_shard": False,
                 }
             ]
+
+        # Deterministic Verification Gate BEFORE waking Auditor Swarm
+        if verify_cmds:
+            gate_ok, deterministic_evidence = run_deterministic_verify_gate(verify_cmds, workspace)
+            if not gate_ok:
+                raise RuntimeError(
+                    "DETERMINISTIC_GATE_FAILED: Build/lint/test verification failed before Audit; "
+                    "refusing to burn Neon Auditor/Judge quota on broken artifacts."
+                )
+
         rounds = []
         round_num = 1
 
     gate_status = "NEXT_ROUND"
     state_path: Path | None = None
-    used_worker_names: set[str] = set()
     rust_proposals_by_name: dict[str, dict[str, Any]] = {}
 
     while gate_status == "NEXT_ROUND":
@@ -688,6 +844,7 @@ async def run_audit_workflow(
             "objective": objective,
             "hard_evals": hard_evals,
             "target_paths": list(target_paths),
+            "deterministic_verification": deterministic_evidence,
         }
 
         async def _run_auditor(shard: dict[str, Any]) -> dict[str, Any]:
@@ -850,11 +1007,18 @@ async def run_audit_workflow(
                 for delivery in deliveries:
                     verify_citations(delivery.get("artifacts", []), workspace, strict_raise=True)
 
-            # Virtual Wall post-write verification
+            # Virtual Wall post-write verification + deterministic gate BEFORE Delta Re-Audit
             eval_lock.verify(hard_evals, workspace)
             cheat_hits = scan_diff_for_cheating(_git_diff(workspace))
             if cheat_hits:
                 raise CheatViolationError(f"CHEAT_VIOLATION detected in diff: {cheat_hits}")
+            if verify_cmds:
+                gate_ok, deterministic_evidence = run_deterministic_verify_gate(verify_cmds, workspace)
+                if not gate_ok:
+                    raise RuntimeError(
+                        f"DETERMINISTIC_GATE_FAILED after Round {round_num} remediation; "
+                        "refusing to wake Delta Re-Audit on broken artifacts."
+                    )
         except CheatViolationError:
             _log_progress(f"[R{round_num}] CHEAT_VIOLATION — rolling back tainted diff on {list(target_paths)}")
             rollback_workspace_paths(workspace, target_paths)
@@ -939,8 +1103,11 @@ async def run_audit_workflow(
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Gemini 4 Multi-Agent Workflow (`agy` CLI) Runner")
+    parser.add_argument("--workflow", choices=["audit", "build"], default="audit", help="Run audit-only or full build+audit workflow")
     parser.add_argument("--objective", default="Audit and optimize target specification")
     parser.add_argument("--target", action="append", default=["gemini-workflow.md"])
+    parser.add_argument("--verify-cmd", action="append", default=[], help="Deterministic build/lint/test command run before Audit (repeatable)")
+    parser.add_argument("--use-worktrees", action="store_true", help="Isolate parallel write workers in ephemeral git worktrees")
     parser.add_argument("--workspace", default=str(REPO_ROOT))
     parser.add_argument("--dry-run", action="store_true", help="Validate config, schemas, prompts & quota only")
     parser.add_argument("--authorize-critical-quota", action="store_true")
@@ -955,6 +1122,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             target_paths=args.target,
             workspace=Path(args.workspace),
             config=config,
+            workflow_mode=args.workflow,
+            verify_cmds=args.verify_cmd,
+            use_worktrees=args.use_worktrees,
             authorize_critical_quota=args.authorize_critical_quota,
             authorized_extra_rounds=args.extra_rounds,
             resume_state_path=Path(args.resume) if args.resume else None,
