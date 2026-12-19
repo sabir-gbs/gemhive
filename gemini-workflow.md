@@ -24,7 +24,7 @@ Design a multi-agent workflow optimized specifically around the **Gemini 4** mod
 9. **Fresh-Context Independence for Quality:** `Auditor`s and `Judge` evaluate from clean context (spec + hard evals + diff + test/visual evidence only—never the builder's reasoning trace) to eliminate confirmation bias.
 10. **Quantified Audit Scoring & Bounded Loops:** Every task reports **Before / After audit scores** on a **10-criteria / 100-point rubric**. Simple (`Low`) tasks run **1 audit round**; `Medium` tasks run up to **2 rounds**; `Complex` tasks run up to **3 rounds** targeting **95+/100**—early-stopping as soon as the target is reached, or pausing after Round 3 to ask the user whether to authorize up to **3 additional rounds** (Rounds 4–6).
 11. **Purpose-Driven Kebab-Case Naming & Live Sync:** Every session, sub-session, agent, subagent, and task MUST have a concise, purpose-driven `kebab-case` name—and MUST be renamed immediately whenever its purpose or scope changes.
-12. **Virtual Wall & Zero-Tolerance Anti-Cheating:** A strict, machine-enforced **Virtual Wall** separates every **requesting role** from every **acting role** on a task—enforcing zero shared history, immutable eval hashes, harness-verified evidence, blind scoring, read/write separation, and instant quarantine on any cheat violation. **No cheating allowed—100% enforced.**
+12. **Virtual Wall & Zero-Tolerance Anti-Cheating:** A strict, machine-enforced **Virtual Wall** separates every **requesting role** from every **acting role** on a task—enforcing zero shared history, immutable eval hashes, harness-verified evidence, blind scoring, read/write separation, and instant quarantine on any cheat violation under the documented runtime preconditions. **No cheating allowed.**
 13. **`numerical-analysis` Rule (Zero Mental Math):** Absolutely **no mental model math** is permitted by any role. Anything involving numbers, arithmetic, statistics, metrics, pricing, benchmarks, or quantitative analysis MUST be written and executed in **deterministic Python** by the **`Numerical Analyst`** (with harness-attested output) before extracting analytical insights.
 14. **Analyze-First, Minimal-Diff Code Changes:** Before modifying any code, the relevant codebase (existing helpers, interfaces, callers, tests, and conventions) MUST be fully analyzed first so every change makes the **minimal amount of change** required to cleanly satisfy the goal and all `hard_evals[]`—zero drive-by refactors, zero duplicated utilities, and zero unnecessary bloat.
 15. **Zero AI Slop (Coding & Content — Strictly Enforced):** No AI slop of any kind is allowed in code, tests, docs, specs, or copy. Well-known coding slop (speculative abstractions, tautological comments, silent `except: pass`, reinvented stdlib, stubs, tautological tests) and content slop (cliché AI buzzwords, formulaic transitions, `"Not X, it's Y"` tropes, padded summaries, sycophancy, decorative emoji/em-dash spam) are strictly banned and penalized during audit.
@@ -66,7 +66,7 @@ Every task (and decomposed subtask, including Judge-approved remediation items) 
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Low (Simple)** | Single-file or isolated change, unambiguous spec, linear GUI step, low blast radius, reversible | Copy/typo fixes, lint/format fixes, small config tweaks, simple doc updates, single-page form fill | **0** *(1 direct worker + 1 Auditor)* | **Fast-Path:** `Triage` (1–3 compact hard evals) → Worker → Deterministic Checks → **Single-Pass 1-Round `Auditor`** (single-pass audit without automatic runner quick-fix re-scoring) → **Audit Score Report**. | **Speed-first with verified score:** Fast Helium execution + 1 single-pass audit round reporting `/100` score. |
 | **Medium** | 2–5 files, clear requirements within existing patterns, multi-page web/app flow, moderate blast radius | New API endpoint + tests, scoped bug fix, standard feature, technical guide, visual E2E UI check | **2–5** concurrent subagents | **Standard Path:** `Orchestrator` (hard evals) → Worker Swarm → Deterministic Checks → **Up to 2 Audit Rounds** (`Auditor` → `Judge` Triage → Remediation → Before/After Score Report per round; early-stop on target ≥92/100). | **Balanced:** Parallel Helium execution + Neon audit; higher-effort Judge strips slop before remediation spend. |
-| **Complex** | Cross-cutting or greenfield work, ambiguous specs, subtle edge cases, tricky cross-app/canvas GUIs, security/concurrency/data risk | System architecture, async/race bugs, core refactors, auth/crypto/billing, DB migrations, high-stakes RFCs | **Up to 12** concurrent subagents | **Full Rigor Path:** `Orchestrator` → Recon Swarm → `Architect / Planner` → Hard Evals → Build Swarm → Deterministic Checks → **Up to 3 Audit Rounds (10 Criteria, Target 95+/100)** (`Auditor Swarm` → `Judge` `Neon xhigh` → Remediation → Before/After Score Report per round; early-stop on ≥95/100; ask user to authorize up to +3 rounds if missed after Round 3). | **Quality-first (parallelized up to 12 slots):** Neon on architecture/core/audit; peak-quality Judge eliminates swarm noise; strict 95+/100 quality target. |
+| **Complex** | Cross-cutting or greenfield work, ambiguous specs, subtle edge cases, tricky cross-app/canvas GUIs, security/concurrency/data risk | System architecture, async/race bugs, core refactors, auth/crypto/billing, DB migrations, high-stakes RFCs | **Up to 12** concurrent subagents | **Full Rigor Path:** `Orchestrator` → Recon Swarm → `Architect / Planner` → Hard Evals → Build Swarm → Deterministic Checks → **Up to 3 Audit Rounds (10 Criteria, Target 95+/100)** (`Auditor Swarm` → `Judge` `gemini-4-neon-xhigh` on Round 1 / `CRITICAL` rounds, `delta_clean_model: gemini-4-neon-high` on clean Delta Re-Audits → Remediation → Before/After Score Report per round; early-stop on ≥95/100; ask user to authorize up to +3 rounds if missed after Round 3). | **Quality-first (parallelized up to 12 slots):** Neon on architecture/core/audit; peak-quality Judge eliminates swarm noise; strict 95+/100 quality target. |
 
 ### Complexity × Role Assignment Matrix (All 13 Roles)
 
@@ -450,15 +450,15 @@ Every completed task (and every Complex/Medium round) outputs a compact Before/A
 
 ```text
 Audit Score Progression — session: webhook-retry-queue (Complex | Target: 95+/100)
-- Round 1: Before 74/100 -> After 89/100 (+15) | Judge remediated: 1 CRITICAL, 1 MEDIUM (ignored 1 SLOP, deferred 1 LOW)
-- Round 2: Before 89/100 -> After 96/100 (+7)  | Judge remediated: 1 HIGH (edge-case retry timeout)
-Status: TARGET ACHIEVED (96/100 >= 95/100) — Early-stopped after Round 2.
+- Round 1: Before 74/100 -> After 89/100 (+15) | Judge remediated: 1 CRITICAL, 0 HIGH, 1 MEDIUM (deferred 1 LOW, ignored 1 SLOP)
+- Round 2: Before 89/100 -> After 96/100 (+7) | Judge remediated: 0 CRITICAL, 1 HIGH, 0 MEDIUM (deferred 0 LOW, ignored 0 SLOP)
+Status: TARGET ACHIEVED (96/100) — Early-stopped after Round 2.
 ```
 *(If Round 3 ends below 95/100, e.g., `Round 3: Before 91/100 -> After 93/100 (+2)`, the Orchestrator pauses and asks: **"Target 95+/100 not reached after 3 rounds (current: 93/100). Authorize up to 3 additional audit rounds (Rounds 4–6)?"**)*
 
 ### Authority & Responsibility Split (High-Recall Discovery → Final Binding Judgment → Swarm Execution)
 - **Auditor Swarm (High-Recall Discovery):** Casts a wide, thorough net across lenses/modules—verifying hard evals, catching subtle bugs/perf/security/edge-case/error issues, and drafting concrete `remediation_hard_evals[]`.
-- **Higher-Quality Judge (Final Binding Authority):** Runs at a strictly stronger reasoning tier (`Neon high` / `Neon xhigh`) to separate true `CRITICAL`/`HIGH`/`MEDIUM` defects from `LOW` nits and `IGNORE / SLOP`, dedupe multi-auditor overlap, sharpen remediation evals, and issue a **final, non-overridable ruling** (`binding_work_order[]` or `PASS`/`REJECT`).
+- **Higher-Quality Judge (Final Binding Authority):** Runs at a strictly stronger reasoning tier on Round 1 / `CRITICAL` rounds (`gemini-4-neon-high` on Medium, `gemini-4-neon-xhigh` on Complex) and `>=` Auditor effort on clean Complex Delta Re-Audits (`delta_clean_model: gemini-4-neon-high`) to separate true `CRITICAL`/`HIGH`/`MEDIUM` defects from `LOW` nits and `IGNORE / SLOP`, dedupe multi-auditor overlap, sharpen remediation evals, and issue a **final, non-overridable ruling** (`binding_work_order[]` or `PASS`/`REJECT`).
 - **Orchestrator (Swarm Executor of Record):** Owns task decomposition, hard-eval checklists, and the 12-subagent swarm—and strictly executes whatever `binding_work_order[]` the `Judge` hands down without debate or override.
 
 ---
@@ -672,7 +672,7 @@ When any `agy` subprocess hits a timeout, transient network error, or rate limit
 ## 11. `agy` CLI Hybrid Execution Architecture & Config Blueprint
 
 The workflow executes via a **Hybrid `agy -p` Swarm Controller + `.agents/` Customization Layer**:
-- **Exact Control via `agy -p` Subprocesses:** Every agent/subagent turn is executed as an isolated `agy -p` call with explicit `--model`, `--mode`, `--sandbox`, `--json-schema`, `--output-format json`, and `--print-timeout`—giving **100% literal Virtual Wall enforcement** and exact Gemini 4 model/effort pinning under the subscription plan.
+- **Exact Control via `agy -p` Subprocesses:** Every agent/subagent turn is executed as an isolated `agy -p` call with explicit `--model`, `--mode`, `--sandbox`, `--json-schema`, `--output-format json`, and `--print-timeout`—enforcing the Virtual Wall under the documented deployment preconditions and exact Gemini 4 model/effort pinning under the subscription plan.
 - **Native Ergonomics via `.agents/`:** A project skill (`.agents/skills/gemini-protocol/SKILL.md`) and pre-tool lifecycle hooks (`.agents/hooks.json`) allow invoking the full workflow directly from an interactive `agy` CLI session *or* standalone terminal, while enforcing Virtual Wall file-write restrictions at the tool boundary.
 
 ### Canonical `agy -p` Invocation Contract
@@ -691,7 +691,7 @@ agy -p "$(cat prompts/_base-policy.md && printf '\n\n---\n\n' && cat prompts/<ro
   --print-timeout <duration>
 ```
 
-- **Why this enforces the Virtual Wall 100%:**
+- **How this enforces the Virtual Wall (under the deployment preconditions below):**
   - `agy -p` creates a **fresh, zero-history conversation** per invocation (`ZERO_HISTORY_WALL`).
   - **4-Part Prefix-Cache Prompt Order (`compose_role_prompt`):** `runner/swarm_runner.py` assembles prompts in strict order (`prompts/_base-policy.md` → `prompts/<role>.md` → optional `shared_static_context` → `handoff_payload`, delimited by `---`) to maximize Neon/Helium `cache_read_tokens`.
   - `--json-schema schemas/<contract>.json` validates output natively (retrying automatically on schema/regex violations) and returns the verified payload in `envelope["structured_output"]` (`SCHEMA_ONLY`).
@@ -906,7 +906,7 @@ flowchart TD
     MedAudit --> MedJudge["10. Higher-Quality Judge (gemini-4-neon-high)\nCalibrates Score, Classifies CRITICAL/HIGH/MED/LOW\n& Discards IGNORE/SLOP"]
     MedJudge -->|PASS: Score >= 92 & 0 CRITICAL, or Empty Work Order| Done
     MedJudge -->|REMEDIATE: Final Binding Work Order| MedRem["2. Orchestrator Executes Judge's\nBinding Work Order via Swarm"]
-    MedRem --> MedParallel
+    MedRem --> MedDet
     MedJudge -->|ESCALATE: CRITICAL Arch/Sec| CompOrch
 
     %% Complex Full Rigor Path
@@ -922,7 +922,7 @@ flowchart TD
     CompAudit --> CompJudge["10. Higher-Quality Judge (gemini-4-neon-xhigh;\ndelta_clean_model: gemini-4-neon-high)\nCalibrates Score, Ranks CRIT/HIGH/MED/LOW\n& Drops IGNORE/SLOP"]
     CompJudge -->|Score >= 95 & 0 CRITICAL in Round 1-3, or Empty Work Order| Done
     CompJudge -->|Score < 95 or CRITICAL > 0 & Round < 3: Binding Work Order| CompRem["2. Orchestrator Executes Judge's Work Order\n& Reports Round Before/After Score"]
-    CompRem --> CompSwarm
+    CompRem --> CompDet
     CompJudge -->|Score < 95 or CRITICAL > 0 After Round 3| UserAuth{"Report R1-R3 Before/After Scores\nAsk User: Authorize up to +3 Rounds?"}
     UserAuth -->|Authorized: Rounds 4-6| CompRem
     UserAuth -->|Accept / Stop| Done
