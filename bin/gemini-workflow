@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-REPO_ROOT="/home/sabir/Projects/gemini-protocol"
+SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
+REPO_ROOT="$(cd "$(dirname "${SCRIPT_PATH}")/.." && pwd)"
 export PYTHONPATH="${REPO_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
 exec python3 -m runner.swarm_runner --workspace "${PWD}" "$@"
