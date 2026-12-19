@@ -22,45 +22,43 @@ In our first live dogfooding run auditing [gemhive.md](./gemhive.md) across 37 i
 
 ```mermaid
 flowchart TD
-    subgraph GemHive["GemHive — 13-Role / Max-12 Swarm"]
+    subgraph GemHive["GemHive — 13-Role / Max-12 Swarm | https://github.com/sabir-gbs/gemhive"]
         direction TD
-        User["User Request"] --> Triage["1. Triage / Router\n(gemini-helium-low)"]
+        Req["User Request"] --> Triage["1. Triage (helium-low)"]
 
-        %% Low Fast-Path
-        Triage -->|Low| LowWork["Direct Worker\n(Coder / Writer / Computer User / Numerical Analyst)"]
-        LowWork --> LowDet{"Deterministic Gate\n(Build / Lint / Tests)"}
-        LowDet -->|Pass| LowAudit["9. Single-Round Auditor\n(gemini-helium-high)"]
-        LowDet -->|Fail x2 / Scope Creep| MedOrch
-        LowAudit --> Done["Deliver Output +\nBefore/After Scorecard"]
+        Triage -->|Low| Low["Direct Worker\n(Helium)"]
+        Triage -->|Medium| Med["2. Orchestrator (neon)\n+ Worker Swarm (2-5 Helium)"]
+        Triage -->|Complex / Risk| Comp["2. Orchestrator (neon)\n→ 3. Recon (Helium) → 4. Architect (neon)\n→ Build Swarm (<=12, Max-4 Neon)"]
 
-        %% Medium Standard Path
-        Triage -->|Medium| MedOrch["2. Orchestrator\n(gemini-pro-orchestrator-neon)\nHard-Eval Checklists + 2-5 Swarm"]
-        MedOrch --> MedWork["Parallel Worker Swarm\n(Helium med-high)"]
-        MedWork --> MedDet{"Deterministic Gate"}
-        MedDet -->|Fail| MedWork
-        MedDet -->|Pass| MedAudit["9. Auditor Swarm\n(1-2x neon-medium | <=2 Rounds)"]
-        MedAudit --> MedJudge["10. Judge (gemini-4-neon-high)\nAnti-Slop Triage & Final Binding Ruling"]
-        MedJudge -->|Score >= 92 & 0 CRITICAL, or Empty Work Order| Done
-        MedJudge -->|Binding Work Order| MedRem["Signal-Only Remediation Swarm"]
-        MedRem --> MedDet
-        MedJudge -->|ESCALATE: CRITICAL Arch/Sec| CompOrch
+        Low --> Gate["Deterministic Gate\n(--verify-cmd + EvalLock + Artifacts)"]
+        Med --> Gate
+        Comp --> Gate
 
-        %% Complex Full-Rigor Path
-        Triage -->|Complex / Risk Override| CompOrch["2. Orchestrator\n(gemini-pro-orchestrator-neon)\nMax-12 Swarm / Max-4 Neon"]
-        CompOrch --> Recon["3. Recon Swarm\n(3-5x helium-medium)"]
-        Recon --> Arch["4. Architect / Planner\n(neon-high/xhigh)\nLocks Interfaces & Disjoint Paths"]
-        Arch --> Build["Parallel Build Swarm (Up to 12)\nSenior Coder (Neon) + Leaf Coders (Helium)\n+ QA + Writer + Computer User + Numerical Analyst"]
-        Build --> CompDet{"Deterministic Gate\n(--verify-cmd + EvalLock + Artifact Check)"}
-        CompDet -->|Fail| Build
-        CompDet -->|Pass| AuditSwarm["9. Tiered Auditor Swarm (3-6 Shards)\ndocs: helium-high | std: neon-medium\ncritical & security: neon-high"]
-        AuditSwarm -->|Direct Unedited SHA-256 Pipe| Judge["10. Judge (gemini-4-neon-xhigh;\nclean delta: neon-high)\nDrops Slop & Issues FINAL_BINDING Order"]
-        Judge -->|Score >= 95 & 0 CRITICAL in R1-R3, or Empty Work Order| Done
-        Judge -->|Score < 95 or CRITICAL > 0, R < 3| Rem["Signal-Only Remediation Swarm\n(Disjoint Waves)"]
-        Rem --> CompDet
-        Judge -->|Score < 95 or CRITICAL > 0 After R3| Ext{"Ask User:\nAuthorize up to +3 Rounds?"}
-        Ext -->|Authorized: R4-R6| Rem
-        Ext -->|Accept / Stop| Done
+        Gate -->|Fail: Retry| Rem
+        Gate -->|Pass| Audit["9. Auditor Swarm (Blind, Fresh)\nLow: helium-high | Med: neon-med\nComplex: tiered 3-6 shards"]
+        Audit -->|Low: 1 Round| Done["Deliver + Before/After Scorecard"]
+        Audit -->|Med/Complex: SHA-256 Pipe| Judge["10. Judge (Med: neon-high | Complex: neon-xhigh)\nDrops Slop + FINAL_BINDING Order"]
+
+        Judge -->|"Target Met / Empty Order\n(Med >=92 | Complex >=95 & 0 CRIT)"| Done
+        Judge -->|Work Order| Rem["Remediation Swarm\n(Disjoint Waves)"] --> Gate
+        Judge -->|Complex <95 After R3| Ext["User Gate: +3 Rounds?"]
+        Ext -->|Yes: R4-R6| Rem
+        Ext -->|Stop| Done
     end
+
+    classDef entry fill:#e8f0fe,stroke:#4285f4,stroke-width:2px,color:#1a1a1a
+    classDef low fill:#e6f4ea,stroke:#34a853,stroke-width:1.5px,color:#1a1a1a
+    classDef med fill:#e8f0fe,stroke:#4285f4,stroke-width:1.5px,color:#1a1a1a
+    classDef comp fill:#fce8e6,stroke:#ea4335,stroke-width:1.5px,color:#1a1a1a
+    classDef judge fill:#fef7e0,stroke:#fbbc05,stroke-width:2px,color:#1a1a1a
+    classDef gate fill:#f1f3f4,stroke:#5f6368,stroke-width:1.5px,color:#1a1a1a
+
+    class Req,Triage entry
+    class Low low
+    class Med,Rem med
+    class Comp,Audit comp
+    class Judge,Ext judge
+    class Gate,Done gate
 ```
 
 ---
