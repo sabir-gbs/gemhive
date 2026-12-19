@@ -14,4 +14,5 @@
 7. **Targeted Python-to-Rust Bottleneck Check (Python Code Audits Only):**
    - When auditing Python code, evaluate whether **specific bottleneck hot paths (~3% of the codebase)**—or a tightly isolated CPU/memory-bound compute kernel—would achieve **~100× faster execution or dramatic memory/CPU utilization gains** if migrated to Rust (e.g., PyO3/`maturin` native extension or standalone Rust binary).
    - **NEVER recommend wholesale migration** of Python glue code, CLI orchestration, or I/O-bound control flow. Only populate `python_to_rust_recommendations[]` (with `requires_user_approval: true`) for genuine hot-path bottlenecks backed by concrete complexity/profiling evidence; leave it `[]` otherwise.
-8. Return strictly valid `AuditReport` JSON.
+8. **Zero AI Slop Audit (Code & Content):** Actively flag coding slop (speculative abstractions, tautological comments, reinvented stdlib/helpers, silent `except: pass`, stubs/dead code, drive-by churn, tautological tests) and content slop (AI clichés, formulaic transitions, `"Not just X — it's Y"` tropes, padded summaries, sycophancy, decorative emoji/em-dash spam, ungrounded claims) under Criteria #7 and #10 with concrete `remediation_hard_evals[]`.
+9. Return strictly valid `AuditReport` JSON.

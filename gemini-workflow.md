@@ -1,6 +1,6 @@
 # Gemini 4 Multi-Agent Workflow Specification
 
-> **Status:** v1.2 — Approved Architecture Specification  
+> **Status:** v1.3 — Approved Architecture Specification  
 > **Runtime & Billing:** Antigravity CLI (`agy`) — Gemini 4 Monthly Subscription Plan *(Zero API Keys / Pay-Per-Token Billing)*  
 > **Target Models (`agy models`):** `gemini-pro-orchestrator-neon`, `gemini-4-neon-{low,medium,high,xhigh}`, `gemini-helium-{low,medium,high,xhigh}`  
 > **Active Roles:** 13 (6 Core Execution/Governance + 7 Supporting/Specialist)  
@@ -27,6 +27,7 @@ Design a multi-agent workflow optimized specifically around the **Gemini 4** mod
 12. **Virtual Wall & Zero-Tolerance Anti-Cheating:** A strict, machine-enforced **Virtual Wall** separates every **requesting role** from every **acting role** on a task—enforcing zero shared history, immutable eval hashes, harness-verified evidence, blind scoring, read/write separation, and instant quarantine on any cheat violation. **No cheating allowed—100% enforced.**
 13. **`numerical-analysis` Rule (Zero Mental Math):** Absolutely **no mental model math** is permitted by any role. Anything involving numbers, arithmetic, statistics, metrics, pricing, benchmarks, or quantitative analysis MUST be written and executed in **deterministic Python** by the **`Numerical Analyst`** (with harness-attested output) before extracting analytical insights.
 14. **Analyze-First, Minimal-Diff Code Changes:** Before modifying any code, the relevant codebase (existing helpers, interfaces, callers, tests, and conventions) MUST be fully analyzed first so every change makes the **minimal amount of change** required to cleanly satisfy the goal and all `hard_evals[]`—zero drive-by refactors, zero duplicated utilities, and zero unnecessary bloat.
+15. **Zero AI Slop (Coding & Content — Strictly Enforced):** No AI slop of any kind is allowed in code, tests, docs, specs, or copy. Well-known coding slop (speculative abstractions, tautological comments, silent `except: pass`, reinvented stdlib, stubs, tautological tests) and content slop (cliché AI buzzwords, formulaic transitions, `"Not X, it's Y"` tropes, padded summaries, sycophancy, decorative emoji/em-dash spam) are strictly banned and penalized during audit.
 
 ---
 
@@ -93,7 +94,7 @@ Every task (and decomposed subtask, including Judge-approved remediation items) 
 
 ## 4. Speed, Performance & Quality Engineering Patterns
 
-To ensure 13 specialized roles, swarm parallelism, and closed-loop eval auditing make the system **faster and higher quality** (rather than bloated and slow), the workflow enforces eleven concrete optimizations:
+To ensure 13 specialized roles, swarm parallelism, and closed-loop eval auditing make the system **faster and higher quality** (rather than bloated and slow), the workflow enforces twelve concrete optimizations:
 
 1. **Anti-Slop Judge Firewall Before Remediation:**
    - Parallel Auditors naturally optimize for *recall* (catch everything), which creates noise/slop. Inserting the **higher-quality `Judge`** (`Neon high` on Medium, `Neon xhigh` on Complex) directly after the Auditor Swarm optimizes for *precision*—discarding false positives, duplicates, bike-shedding, and out-of-scope nits *before* the Orchestrator wastes a single remediation worker turn!
@@ -128,6 +129,23 @@ To ensure 13 specialized roles, swarm parallelism, and closed-loop eval auditing
    - **Scope (No Wholesale Rewrites):** During any Python code audit, `Auditor` evaluates whether **specific performance bottleneck hot paths (~3% of the codebase)**—or a tightly isolated compute kernel—would achieve **~100× (order-of-magnitude) better execution speed, memory footprint, or CPU utilization** if migrated from Python to Rust (e.g., via PyO3/`maturin` native extension or standalone Rust binary). Glue code, CLI orchestration, and I/O-bound control flow MUST remain in Python.
    - **Judge Anti-Slop Filtering:** The higher-quality `Judge` vets every `python_to_rust_recommendations[]` item—discarding gratuitous or wholesale rewrite suggestions as `IGNORE / SLOP` and promoting only genuine ~3% bottleneck candidates into `python_to_rust_proposals[]` (`requires_user_approval: true`).
    - **Mandatory User Approval:** Python-to-Rust migrations are **NEVER** auto-executed inside `binding_work_order[]`. The `Orchestrator` presents the Judge-validated proposal(s) (exact hot-path location, bottleneck profile, expected speed/memory/CPU gain, and minimal migration boundary) and asks the user for explicit approval before dispatching any Rust migration work.
+12. **Zero AI Slop Standard (Coding & Content — Strictly Enforced):**
+   - **Forbidden Coding AI Slop (Banned for `Coder`, `Senior Coder`, `QA`, `Numerical Analyst`):**
+     - *Speculative over-engineering:* Single-use wrappers, premature Factory/Strategy/Manager hierarchies, unused DI/plugin layers, or dead config flags built for imaginary future needs.
+     - *Tautological / narration comments:* Comments restating the obvious (`# increment counter` above `i += 1`, restating function signatures verbatim in docstrings) instead of explaining *why* a non-obvious invariant exists.
+     - *Reinventing stdlib or existing repo helpers:* Hand-rolling parsing, hashing, retries, path handling, or utilities that already exist in the language stdlib or codebase.
+     - *Silent error swallowing & defensive noise:* Broad `except Exception: pass` / empty `catch {}` blocks hiding real failures, or redundant null/type checks already guaranteed by callers/types.
+     - *Lazy stubs & dead residue:* `TODO: implement later`, `pass`, `...`, hardcoded happy-path fixtures, half-wired dead paths, or commented-out old code blocks.
+     - *Drive-by churn & cargo-cult bloat:* Reformatting untouched lines, unused imports/variables, unrequested dependencies, or boilerplate copied without fitting local idioms.
+     - *Tautological / over-mocked tests:* Tests asserting mocks instead of real behavior, `assert True`, or duplicating implementation logic verbatim inside expected values.
+   - **Forbidden Content AI Slop (Banned for `Content Writer` & All Prose/Docs/Specs):**
+     - *Cliché AI vocabulary & purple prose:* `delve`, `tapestry`, `landscape`, `testament`, `realm`, `unlock`, `elevate`, `game-changer`, `seamless`, `robust`, `cutting-edge`, `synergy`, `holistic`, `foster`, `embark`, `spearhead`, `paramount`, `leverage` (as filler), `nuanced` (as padding).
+     - *Formulaic openings, transitions & contrastive tropes:* `"In today's fast-paced world..."`, `"It's worth noting that..."`, `"Let's dive in"`, `"At the end of the day"`, `"In conclusion..."`, repetitive `Moreover / Furthermore / Additionally` chains, and overuse of `"It's not just X — it's Y"` / `"Not about X, it's about Y"`.
+     - *Padded structure & empty summaries:* Bloated `**Bold Lead-In:**` bullet lists that restate the bold phrase, repeating the same point across intro → body → conclusion, or hollow filler lacking concrete facts.
+     - *Sycophantic / performative filler:* `"Great question!"`, `"Certainly!"`, `"Absolutely!"`, `"I'd be happy to help..."`, or unnecessary apologetic hedging.
+     - *Decorative clutter & hype punctuation:* Em-dash (`—`) spam in every sentence, decorative `🚀✨💡🔥` emoji bullets in technical specs/docs, or exclamation-mark hype.
+     - *Ungrounded superlatives:* `"lightning-fast"`, `"blazingly fast"`, `"enterprise-grade"`, `"significantly improves"` without real benchmark/code evidence.
+   - **Audit Enforcement:** `Auditor` actively flags coding and content AI slop under Rubric Criteria #7 and #10 with concrete `remediation_hard_evals[]`; `Judge` enforces removal of real slop while still filtering out pedantic non-issues.
 
 ---
 
@@ -351,10 +369,10 @@ All tasks are scored transparently out of **100** across 10 objective criteria s
 | 4 | **Performance & Efficiency** | 10 | Latency, memory, algorithmic complexity, query efficiency, and token/resource targets met. |
 | 5 | **Security & Data Integrity** | 10 | Auth/authz, input validation, secret safety, atomicity, and concurrency/race-condition safety. |
 | 6 | **Architecture & Maintainability** | 10 | Clean module boundaries, contract adherence, minimal coupling, **minimal diff footprint (no unnecessary bloat or drive-by churn)**. |
-| 7 | **Code / Output Quality & Standards** | 10 | Idiomatic, readable, lint/typecheck clean, consistent with repo or editorial standards. |
+| 7 | **Code / Output Quality & Standards** | 10 | Idiomatic, readable, lint/typecheck clean, consistent with repo or editorial standards, **zero coding or content AI slop**. |
 | 8 | **Verification & Test Coverage** | 10 | Deterministic unit/integration/adversarial/E2E tests prove behavior and guard regressions. |
 | 9 | **Observability & Operational Readiness** | 10 | Actionable errors/logging, safe defaults, clean cleanup/rollback, no leaked resources. |
-| 10 | **Documentation & Deliverable Clarity** | 10 | Accurate docs, changelogs, interface notes, or UX copy matching actual delivered behavior. |
+| 10 | **Documentation & Deliverable Clarity** | 10 | Accurate, direct, concrete docs/copy/changelogs matching delivered behavior—**zero AI prose slop, buzzword padding, or ungrounded claims**. |
 
 ### Tiered Audit Round Policy & Mandatory Before/After Reporting
 
@@ -766,7 +784,7 @@ flowchart TD
 
 ---
 
-## 14. Design Checklist (14 / 14 Locked — v1.2 Complete)
+## 14. Design Checklist (15 / 15 Locked — v1.3 Complete)
 
 | # | Decision Topic | Status | Locked Decision |
 | :--- | :--- | :--- | :--- |
@@ -784,3 +802,4 @@ flowchart TD
 | 12 | Modular prompts, JSON schemas & config packaging | **Locked (v1.0)** | Shared `prompts/_base-policy.md` + 13 `prompts/<role>.md` files + `schemas/*.json` for `agy --json-schema` + `workflow-config.yaml` + `runner/` + `.agents/` |
 | 13 | Targeted Python-to-Rust hot-path (~3%) audit & approval gate | **Locked (v1.1)** | During Python audits, `Auditor` flags ~3% bottleneck hot paths (or isolated kernels) with ~100× speed/memory/CPU upside; `Judge` rejects wholesale rewrites as `IGNORE / SLOP` and surfaces validated proposals for **explicit user approval** (never auto-migrated) |
 | 14 | Analyze-first, minimal-diff code change discipline | **Locked (v1.2)** | Full pre-edit codebase analysis (reuse existing utilities/interfaces, map callers) before writing code; enforce smallest surgical diff satisfying all `hard_evals[]` with zero drive-by refactors or bloat |
+| 15 | Zero AI slop standard (coding & content) | **Locked (v1.3)** | Explicit banned checklists for coding slop (speculative abstractions, tautological comments, silent error swallowing, reinvented stdlib, stubs, tautological tests) and content slop (AI clichés, formulaic transitions, `"Not X, it's Y"` tropes, padded summaries, sycophancy, emoji/em-dash spam, ungrounded claims), enforced by `Auditor` & `Judge` |

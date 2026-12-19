@@ -124,6 +124,24 @@ code_change_policy:
   prefer_existing_helpers_and_patterns: true
   forbid_unrelated_refactors: true
 
+anti_slop_policy:
+  enforcement: "STRICT"
+  forbid_coding_slop:
+    - "speculative_single_use_abstractions"
+    - "tautological_or_narration_comments"
+    - "reinventing_stdlib_or_existing_repo_helpers"
+    - "silent_error_swallowing_or_impossible_defensive_checks"
+    - "todo_stubs_placeholders_or_commented_out_code"
+    - "drive_by_reformatting_or_unused_imports_and_deps"
+    - "tautological_or_over_mocked_tests"
+  forbid_content_slop:
+    - "cliche_ai_vocabulary_delve_tapestry_landscape_seamless_robust_leverage_etc"
+    - "formulaic_transitions_and_not_just_x_its_y_tropes"
+    - "padded_bold_leadin_lists_and_redundant_summaries"
+    - "sycophantic_or_performative_filler"
+    - "em_dash_spam_and_decorative_emoji_clutter"
+    - "ungrounded_superlatives_without_evidence"
+
 naming_policy:
   style: "kebab-case"
   regex: "^[a-z0-9]+(-[a-z0-9]+)*$"
