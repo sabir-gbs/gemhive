@@ -39,6 +39,7 @@ from runner.wall import (
     lock_judge_ruling,
     scan_diff_for_cheating,
     seal_direct_audit_pipe,
+    verify_citations,
     verify_requester_actor_wall,
 )
 
@@ -600,7 +601,16 @@ async def run_audit_workflow(
         else:
             _log_progress(f"[R{round_num}] launching Auditor Swarm ({len(shards)} shards)")
             audit_reports = await asyncio.gather(*[_run_auditor(s) for s in shards])
+            # Mechanically verify all Auditor file:line citations (non-destructive annotation on pipe for Judge)
+            citation_flags = verify_citations(
+                [f.get("location", "") for r in audit_reports for f in r.get("findings", [])],
+                workspace,
+                strict_raise=False,
+            )
             sealed_pipe = seal_direct_audit_pipe(audit_reports)
+            if citation_flags:
+                sealed_pipe["harness_citation_violations"] = citation_flags
+                _log_progress(f"[R{round_num}] WARNING: {len(citation_flags)} hallucinated citation(s) flagged for Judge")
             raw_before_criteria = aggregate_swarm_criteria(audit_reports, strategy="min")
             (run_dir / f"round-{round_num}-audit-pipe.json").write_text(
                 json.dumps(sealed_pipe, indent=2, sort_keys=True), encoding="utf-8"
@@ -711,7 +721,9 @@ async def run_audit_workflow(
                     )
 
                 _log_progress(f"[R{round_num}] remediation wave {wave_idx}/{len(batches)} ({len(batch)} concurrent worker(s))")
-                await asyncio.gather(*[_run_remediation(item, owned) for item, owned in batch])
+                deliveries = await asyncio.gather(*[_run_remediation(item, owned) for item, owned in batch])
+                for delivery in deliveries:
+                    verify_citations(delivery.get("artifacts", []), workspace, strict_raise=True)
 
             # Virtual Wall post-write verification
             eval_lock.verify(hard_evals, workspace)

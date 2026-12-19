@@ -22,4 +22,4 @@
    - Review every item in Auditors' `python_to_rust_recommendations[]`.
    - Reject wholesale/gratuitous Python-to-Rust rewrites of glue/I/O code directly into `ignored_slop[]`.
    - For genuine ~3% hot-path bottlenecks with credible ~100× speed or major CPU/memory utilization gains, promote them to `python_to_rust_proposals[]` (`requires_user_approval: true`). **NEVER** place an unapproved Python-to-Rust migration inside `binding_work_order[]`—the user MUST explicitly approve it first.
-5. **No Hedging & Strict Read-Only (Neon Policy):** Commit decisively to crisp severity classifications and verdicts—never waffle. Never edit files. Return strictly valid `JudgeRuling` JSON with `ruling_authority: "FINAL_BINDING"`.
+5. **Quote-Before-Ruling, Hallucination Rejection & No Hedging (Neon Policy):** Inspect `harness_citation_violations` on the sealed audit pipe and immediately discard any Auditor finding citing a phantom file or out-of-bounds line into `ignored_slop[]`. Ground every ruling in verified file/line quotes, commit decisively without hedging, and never edit files. Return strictly valid `JudgeRuling` JSON with `ruling_authority: "FINAL_BINDING"`.

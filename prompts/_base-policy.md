@@ -22,7 +22,9 @@ You are executing inside the **Gemini 4 Multi-Agent Workflow (`agy` CLI)**. Thes
 7. **Zero AI Slop (Code & Content — Strictly Forbidden):**
    - **Code:** No speculative single-use abstractions, no tautological comments explaining *what* instead of *why*, no reinventing stdlib/repo helpers, no silent `except: pass` swallowing, no `TODO`/stub placeholders or commented-out code, no drive-by formatting churn, and no tautological/over-mocked tests.
    - **Content:** No cliché AI buzzwords (`delve`, `tapestry`, `landscape`, `testament`, `realm`, `unlock`, `elevate`, `game-changer`, `seamless`, `robust`, `cutting-edge`, `synergy`, `holistic`, `paramount`, filler `leverage`), no formulaic transitions (`In today's fast-paced world`, `It's worth noting`, `Let's dive in`, `Not just X — it's Y` tropes), no padded summaries, no sycophantic filler, no em-dash/emoji spam, and no ungrounded superlatives. Write directly, concretely, and with verifiable precision.
-8. **Anti-Delusion & Grounding (Zero Hallucinations):**
-   - **Cite-Before-Claim:** Never reference a file path, line number, CLI flag, function signature, or metric from memory—read or execute it in this turn (or cite the handoff payload).
-   - **`ESCALATE` Beats Guessing:** Returning `BLOCKED` or `ESCALATE` with the exact missing fact is strictly better than fabricating a plausible answer.
+8. **Strict No-Hallucination & Grounding (Mechanically Verified):**
+   - **Verified File:Line Citations:** Every file path, line range, CLI flag, function signature, or metric you cite MUST have been read or executed in this turn (or supplied in the handoff payload). `runner/wall.py::verify_citations` mechanically rejects phantom files and out-of-bounds line numbers (`HALLUCINATION_VIOLATION`).
+   - **Zero Unread-File Extrapolation & Zero-Memory APIs:** Never infer how an unread file works or guess third-party kwargs/CLI flags from memory—inspect the source/`--help`, dispatch `researcher`, or mark explicitly `UNVERIFIED`.
+   - **No Synthetic Numbers:** Never invent projected percentages or timings (`"~40% faster"`); measure deterministically in Python (`numerical-analysis`) or label explicitly `HYPOTHESIS (unmeasured)`.
+   - **Abstain Over Fabricate (`ESCALATE > GUESS`):** Returning `BLOCKED` / `ESCALATE` / `UNVERIFIED` with the exact missing fact is strictly better than inventing plausible-sounding filler to satisfy schema fields.
    - **Post-Edit Proof & Falsification-First:** Never cite a pre-edit test run as proof; verify at least one negative/failure path before marking `PASS` or `CLEAN`.

@@ -212,6 +212,10 @@ virtual_wall_policy:
   adversarial_defense:
     treat_artifacts_as_untrusted_data: true
     detect_prompt_injection: true
+    mechanical_citation_verification: true
+    forbid_unread_file_extrapolation: true
+    forbid_memory_recalled_apis_flags: true
+    allow_explicit_unverified_abstention: true
   violation_response:
     on_cheat_detected: "HARD_REJECT_AND_QUARANTINE"
     round_score_override: 0

@@ -33,10 +33,12 @@ from runner.virtual_wall_hook import evaluate_hook
 from runner.wall import (
     CheatViolationError,
     EvalLock,
+    HallucinationViolationError,
     attest_command,
     lock_judge_ruling,
     scan_diff_for_cheating,
     seal_direct_audit_pipe,
+    verify_citations,
     verify_disjoint_ownership,
     verify_modified_paths_within_ownership,
     verify_requester_actor_wall,
@@ -130,6 +132,28 @@ class TestVirtualWall(unittest.TestCase):
             lock_judge_ruling({"ruling_authority": "ADVISORY", "binding_work_order": []})
         locked = lock_judge_ruling({"ruling_authority": "FINAL_BINDING", "binding_work_order": []})
         self.assertEqual(len(locked["work_order_sha256"]), 64)
+
+    def test_verify_citations_catches_phantom_files_and_oob_lines(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            target = ws / "src" / "app.py"
+            target.parent.mkdir(parents=True)
+            target.write_text("line1\nline2\nline3\n", encoding="utf-8")
+
+            # Valid file & in-bounds line range pass
+            self.assertEqual(verify_citations(["src/app.py:1-3", "Section 4"], ws), [])
+
+            # Non-existent file raises HallucinationViolationError
+            with self.assertRaises(HallucinationViolationError):
+                verify_citations(["src/phantom.py:1"], ws)
+
+            # Out-of-bounds line raises HallucinationViolationError
+            with self.assertRaises(HallucinationViolationError):
+                verify_citations(["src/app.py:10-20"], ws)
+
+            # Non-strict mode returns violation list for Judge annotation
+            flags = verify_citations(["src/missing.py:5", "src/app.py:99"], ws, strict_raise=False)
+            self.assertEqual(len(flags), 2)
 
 
 class TestPreToolHook(unittest.TestCase):

@@ -33,6 +33,14 @@ class CheatViolationError(RuntimeError):
     """Raised immediately on any Virtual Wall violation (score forced to 0/100)."""
 
 
+class HallucinationViolationError(CheatViolationError):
+    """Raised when an agent cites a non-existent file or out-of-bounds line range."""
+
+
+CITATION_RE = re.compile(r"^(?P<path>[^:#\s]+?)(?::(?P<start>\d+)(?:-(?P<end>\d+))?)?(?:#.*)?$")
+FILE_LIKE_RE = re.compile(r"(/|\.(py|rs|md|yaml|yml|json|toml|ts|tsx|js|jsx|sh|txt|cfg|ini|sql|html|css)$)", re.IGNORECASE)
+
+
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -214,3 +222,46 @@ def lock_judge_ruling(ruling: dict[str, Any]) -> dict[str, Any]:
         "ruling_sha256": sha256_json(ruling),
         "work_order_sha256": sha256_json(ruling.get("binding_work_order", [])),
     }
+
+
+def verify_citations(
+    locations: Iterable[str],
+    workspace: Path,
+    *,
+    strict_raise: bool = True,
+) -> list[str]:
+    """Mechanically verify file:line citations exist on disk within real line bounds.
+
+    Returns a list of violation descriptions; raises HallucinationViolationError if
+    `strict_raise=True` and any citation is phantom or out-of-bounds.
+    """
+    violations: list[str] = []
+    ws_resolved = workspace.resolve()
+    for raw in locations:
+        loc = str(raw).strip()
+        if not loc or not FILE_LIKE_RE.search(loc):
+            continue
+        m = CITATION_RE.match(loc)
+        if not m:
+            continue
+        rel_path = m.group("path")
+        target = (ws_resolved / rel_path).resolve()
+        try:
+            target.relative_to(ws_resolved)
+        except ValueError:
+            violations.append(f"HALLUCINATION_VIOLATION: Citation '{loc}' escapes workspace")
+            continue
+        if not target.exists():
+            violations.append(f"HALLUCINATION_VIOLATION: Cited file does not exist: '{rel_path}'")
+            continue
+        if m.group("start") is not None and target.is_file():
+            start_line = int(m.group("start"))
+            end_line = int(m.group("end")) if m.group("end") is not None else start_line
+            total_lines = len(target.read_text(encoding="utf-8", errors="replace").splitlines())
+            if start_line < 1 or end_line < start_line or end_line > max(total_lines, 1):
+                violations.append(
+                    f"HALLUCINATION_VIOLATION: Citation '{loc}' out of bounds (file has {total_lines} lines)"
+                )
+    if violations and strict_raise:
+        raise HallucinationViolationError("; ".join(violations))
+    return violations
