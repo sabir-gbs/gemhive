@@ -24,7 +24,7 @@ In our first live dogfooding run auditing [gemhive.md](./gemhive.md) across 37 i
 
 ```mermaid
 flowchart TD
-    subgraph GemHive["GemHive — 13-Role / Max-12 Swarm\nhttps://github.com/sabir-gbs/gemhive | Author: Sabir Semerkant (growthbysabir.com)"]
+    subgraph GemHive["GemHive — 13-Role / Max-12 Swarm | Baseline: Gemini 4 Neon (medium)\nhttps://github.com/sabir-gbs/gemhive | Author: Sabir Semerkant (growthbysabir.com)"]
         direction TD
         Pad[" "]:::pad ~~~ Req["User Request"]
         Req --> Triage["1. Triage (helium-low)"]
@@ -138,7 +138,15 @@ Every task runs through a strict, complexity-routed pipeline designed to protect
 
 ## Quick Start
 
-### 1. Install CLI & Skill Globally
+### 1. Set Your Antigravity Base Model
+Set your interactive Antigravity session baseline model to **`Gemini 4 Neon (medium)`** (`gemini-4-neon-medium`):
+```bash
+agy --model gemini-4-neon-medium
+```
+*(In an active `agy` session, switch via `/model` → **Gemini 4 Neon (Medium)**.)*  
+Setting your base session to **Gemini 4 Neon (medium)** balances strong interactive planning with sustainable weekly subscription quota burn, while `gemhive` automatically overrides `--model` per isolated `agy -p` role (`Helium` for fast routing/recon/coding/compaction, `Neon High/XHigh` only where deep architecture, auditing, or `FINAL_BINDING` judging is required).
+
+### 2. Install CLI & Skill Globally
 ```bash
 git clone https://github.com/sabir-gbs/gemhive.git
 cd gemhive
@@ -148,13 +156,13 @@ ln -sfn "$(pwd)/bin/gemhive" ~/.local/bin/gemhive
 ln -sfn "$(pwd)/.agents/skills/gemini-protocol" ~/.gemini/config/skills/gemini-protocol
 ```
 
-### 2. Verify Unit Tests & Subscription Quota (Zero LLM Calls)
+### 3. Verify Unit Tests & Subscription Quota (Zero LLM Calls)
 ```bash
 python3 -m unittest discover -s tests -v
 gemhive --dry-run
 ```
 
-### 3. Run Gemhive From Any Repository
+### 4. Run Gemhive From Any Repository
 ```bash
 # Audit & optimize an existing file or specification
 gemhive \
@@ -172,7 +180,7 @@ gemhive \
   --use-worktrees
 ```
 
-### 4. Resume for Extra Rounds (Rounds 4–6) & Run Retrospective KPIs
+### 5. Resume for Extra Rounds (Rounds 4–6) & Run Retrospective KPIs
 ```bash
 # Resume a Complex run checkpointed after Round 3 (< 95/100)
 gemhive \
