@@ -119,6 +119,32 @@
     "cheat_signals_detected": {
       "type": "array",
       "items": { "type": "string" }
+    },
+    "python_to_rust_recommendations": {
+      "type": "array",
+      "description": "Targeted ~3% Python performance bottleneck candidates (never wholesale rewrites) that could yield ~100x speed or dramatic memory/CPU gains if migrated to Rust; requires Judge vetting and explicit user approval.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "recommendation_name",
+          "target_scope",
+          "location",
+          "bottleneck_profile",
+          "estimated_gain",
+          "migration_boundary",
+          "requires_user_approval"
+        ],
+        "properties": {
+          "recommendation_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48 },
+          "target_scope": { "type": "string", "enum": ["specific_hotpath", "whole_isolated_kernel"] },
+          "location": { "type": "string" },
+          "bottleneck_profile": { "type": "string" },
+          "estimated_gain": { "type": "string" },
+          "migration_boundary": { "type": "string" },
+          "requires_user_approval": { "type": "boolean", "const": true }
+        }
+      }
     }
   }
 }

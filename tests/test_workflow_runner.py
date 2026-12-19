@@ -356,6 +356,17 @@ class TestSwarmRunnerConfigAndQuota(unittest.TestCase):
             "triage_verdict": "PASS",
             "calibrated_criteria_scores": _scores(10, docs_deliverable_clarity=9),  # 99/100 >= 95 -> Early Stop!
             "binding_work_order": [],
+            "python_to_rust_proposals": [
+                {
+                    "proposal_name": "rust-sha256-diff-scanner",
+                    "target_scope": "specific_hotpath",
+                    "location": "runner/wall.py:132-145",
+                    "bottleneck_profile": "Regex scan over multi-MB diffs in pure Python",
+                    "estimated_gain": "~100x faster regex/byte scanning with lower peak RSS",
+                    "migration_boundary": "PyO3 extension for the ~3% diff scanner hot path only",
+                    "requires_user_approval": True,
+                }
+            ],
         }
         judge_seq = iter([r1_judge, r1_after_judge, r2_after_judge])
 
@@ -474,6 +485,11 @@ class TestSwarmRunnerConfigAndQuota(unittest.TestCase):
         # Exactly 3 auditor passes (R1 initial, R1 delta, R2 delta) & 3 judge passes — ZERO duplicate R2 initial pass!
         self.assertEqual(role_calls.count("auditor"), 3)
         self.assertEqual(role_calls.count("judge"), 3)
+        # Judge-vetted Python-to-Rust hot-path proposal surfaced for explicit user approval (never auto-executed)
+        proposals = result["python_to_rust_proposals_awaiting_user_approval"]
+        self.assertEqual(len(proposals), 1)
+        self.assertEqual(proposals[0]["proposal_name"], "rust-sha256-diff-scanner")
+        self.assertTrue(proposals[0]["requires_user_approval"])
 
 
 if __name__ == "__main__":

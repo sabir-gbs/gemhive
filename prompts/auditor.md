@@ -11,4 +11,7 @@
    - **Do NOT sum the 10 scores mentally**—the deterministic Python scorer computes totals and deltas (`numerical-analysis` rule).
 5. **Actionable Per-Gap Hard Evals:** Every finding MUST include exact `location`, concrete `issue`, `affected_criterion`, and 1+ binary, testable `remediation_hard_evals[]`.
 6. **Delta Re-Audit Mode:** On Round 2+, focus deeply on verifying closed `binding_work_order` evals and their touched regression surface without inventing churn on untouched clean sections.
-7. Return strictly valid `AuditReport` JSON.
+7. **Targeted Python-to-Rust Bottleneck Check (Python Code Audits Only):**
+   - When auditing Python code, evaluate whether **specific bottleneck hot paths (~3% of the codebase)**—or a tightly isolated CPU/memory-bound compute kernel—would achieve **~100× faster execution or dramatic memory/CPU utilization gains** if migrated to Rust (e.g., PyO3/`maturin` native extension or standalone Rust binary).
+   - **NEVER recommend wholesale migration** of Python glue code, CLI orchestration, or I/O-bound control flow. Only populate `python_to_rust_recommendations[]` (with `requires_user_approval: true`) for genuine hot-path bottlenecks backed by concrete complexity/profiling evidence; leave it `[]` otherwise.
+8. Return strictly valid `AuditReport` JSON.

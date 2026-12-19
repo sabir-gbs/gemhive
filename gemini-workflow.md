@@ -1,6 +1,6 @@
 # Gemini 4 Multi-Agent Workflow Specification
 
-> **Status:** v1.0 — Approved Architecture Specification  
+> **Status:** v1.1 — Approved Architecture Specification  
 > **Runtime & Billing:** Antigravity CLI (`agy`) — Gemini 4 Monthly Subscription Plan *(Zero API Keys / Pay-Per-Token Billing)*  
 > **Target Models (`agy models`):** `gemini-pro-orchestrator-neon`, `gemini-4-neon-{low,medium,high,xhigh}`, `gemini-helium-{low,medium,high,xhigh}`  
 > **Active Roles:** 13 (6 Core Execution/Governance + 7 Supporting/Specialist)  
@@ -92,7 +92,7 @@ Every task (and decomposed subtask, including Judge-approved remediation items) 
 
 ## 4. Speed, Performance & Quality Engineering Patterns
 
-To ensure 13 specialized roles, swarm parallelism, and closed-loop eval auditing make the system **faster and higher quality** (rather than bloated and slow), the workflow enforces ten concrete optimizations:
+To ensure 13 specialized roles, swarm parallelism, and closed-loop eval auditing make the system **faster and higher quality** (rather than bloated and slow), the workflow enforces eleven concrete optimizations:
 
 1. **Anti-Slop Judge Firewall Before Remediation:**
    - Parallel Auditors naturally optimize for *recall* (catch everything), which creates noise/slop. Inserting the **higher-quality `Judge`** (`Neon high` on Medium, `Neon xhigh` on Complex) directly after the Auditor Swarm optimizes for *precision*—discarding false positives, duplicates, bike-shedding, and out-of-scope nits *before* the Orchestrator wastes a single remediation worker turn!
@@ -123,6 +123,10 @@ To ensure 13 specialized roles, swarm parallelism, and closed-loop eval auditing
    - **Mandatory Delegation:** Any calculation, aggregation, statistical test, financial/token-cost model, benchmark comparison, audit score sum/delta, or quantitative forecast is routed to **`Numerical Analyst`** (`Helium medium–high` for Low/Medium; `Neon high–xhigh` for Complex).
    - **Deterministic Python Only:** Every computation is implemented in reproducible Python (`decimal.Decimal` for exact/financial math, fixed random seeds for simulations, assertions/sanity checks on inputs and invariants) and executed in the deterministic runner.
    - **Harness-Verified Insights:** The `Numerical Analyst` reads the exact harness-attested Python stdout/tables/metrics to produce insights, anomalies, and recommendations—quoting computed values verbatim with zero hand-estimated numbers.
+11. **Targeted Python-to-Rust Hot-Path (~3%) Audit & User Approval Gate:**
+   - **Scope (No Wholesale Rewrites):** During any Python code audit, `Auditor` evaluates whether **specific performance bottleneck hot paths (~3% of the codebase)**—or a tightly isolated compute kernel—would achieve **~100× (order-of-magnitude) better execution speed, memory footprint, or CPU utilization** if migrated from Python to Rust (e.g., via PyO3/`maturin` native extension or standalone Rust binary). Glue code, CLI orchestration, and I/O-bound control flow MUST remain in Python.
+   - **Judge Anti-Slop Filtering:** The higher-quality `Judge` vets every `python_to_rust_recommendations[]` item—discarding gratuitous or wholesale rewrite suggestions as `IGNORE / SLOP` and promoting only genuine ~3% bottleneck candidates into `python_to_rust_proposals[]` (`requires_user_approval: true`).
+   - **Mandatory User Approval:** Python-to-Rust migrations are **NEVER** auto-executed inside `binding_work_order[]`. The `Orchestrator` presents the Judge-validated proposal(s) (exact hot-path location, bottleneck profile, expected speed/memory/CPU gain, and minimal migration boundary) and asks the user for explicit approval before dispatching any Rust migration work.
 
 ---
 
@@ -292,7 +296,8 @@ All `AuditReport`s go straight to the **higher-quality `Judge`** (`Neon high` on
 | **`HIGH`** | Added to `binding_work_order[]`; `Orchestrator` must execute via `Senior Coder` or `Coder` per Judge complexity tier. | **Yes** |
 | **`MEDIUM`** | Added to `binding_work_order[]` if Judge rules it in-scope (otherwise moved to `deferred_low`); `Orchestrator` executes via parallel `Helium` workers. | **Yes** *(when placed in `binding_work_order[]`)* |
 | **`LOW`** | Lesser importance / minor polish — logged in delivery notes for optional future cleanup. **Orchestrator does not dispatch to workers.** | **No** |
-| **`IGNORE / SLOP`** | False positive, duplicate, style bike-shedding, speculative over-engineering, or out-of-scope creep — **permanently discarded; Orchestrator must ignore.** | **No** |
+| **`IGNORE / SLOP`** | False positive, duplicate, style bike-shedding, speculative over-engineering, wholesale Python-to-Rust rewrites of non-bottleneck code, or out-of-scope creep — **permanently discarded; Orchestrator must ignore.** | **No** |
+| **`PYTHON-TO-RUST PROPOSAL`** *(~3% Hot Path)* | Judge-validated order-of-magnitude (~100×) Python bottleneck placed in `python_to_rust_proposals[]` (`requires_user_approval: true`). **NEVER auto-executed — Orchestrator asks user for explicit approval.** | **No** *(awaits user approval)* |
 
 ```yaml
 task_name: "judge-webhook-retry-audit"
@@ -760,7 +765,7 @@ flowchart TD
 
 ---
 
-## 14. Design Checklist (12 / 12 Locked — v1.0 Complete)
+## 14. Design Checklist (13 / 13 Locked — v1.1 Complete)
 
 | # | Decision Topic | Status | Locked Decision |
 | :--- | :--- | :--- | :--- |
@@ -776,3 +781,4 @@ flowchart TD
 | 10 | Subscription quota, timeout budgets & failure fallbacks | **Locked (v1.0)** | `agy usage --json` quota-adaptive throttling (12→6→3→pause at >90%), per-role `--print-timeout` watchdogs, quality-preserving fallback ladder (never degrades Judge or Virtual Wall) |
 | 11 | Target runtime & `agy` CLI execution architecture | **Locked (v1.0)** | Hybrid `agy -p` Python `asyncio` swarm controller + `.agents/` skill & pre-tool `hooks.json` running 100% on the Gemini 4 monthly subscription plan |
 | 12 | Modular prompts, JSON schemas & config packaging | **Locked (v1.0)** | Shared `prompts/_base-policy.md` + 13 `prompts/<role>.md` files + `schemas/*.json` for `agy --json-schema` + `workflow-config.yaml` + `runner/` + `.agents/` |
+| 13 | Targeted Python-to-Rust hot-path (~3%) audit & approval gate | **Locked (v1.1)** | During Python audits, `Auditor` flags ~3% bottleneck hot paths (or isolated kernels) with ~100× speed/memory/CPU upside; `Judge` rejects wholesale rewrites as `IGNORE / SLOP` and surfaces validated proposals for **explicit user approval** (never auto-migrated) |

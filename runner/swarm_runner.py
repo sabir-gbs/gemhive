@@ -568,6 +568,7 @@ async def run_audit_workflow(
     gate_status = "NEXT_ROUND"
     state_path: Path | None = None
     used_worker_names: set[str] = set()
+    rust_proposals_by_name: dict[str, dict[str, Any]] = {}
 
     while gate_status == "NEXT_ROUND":
         run_dir = state_root / session_name
@@ -647,6 +648,8 @@ async def run_audit_workflow(
             )
 
         calibrated_before = judge_ruling["calibrated_criteria_scores"]
+        for prop in judge_ruling.get("python_to_rust_proposals", []):
+            rust_proposals_by_name[prop["proposal_name"]] = prop
         before_score = compute_total_score(calibrated_before)
         work_order = judge_ruling["binding_work_order"]
         crit_count = sum(1 for item in work_order if item["judge_severity"] == "CRITICAL")
@@ -743,6 +746,8 @@ async def run_audit_workflow(
         )
 
         calibrated_after = after_judge["calibrated_criteria_scores"]
+        for prop in after_judge.get("python_to_rust_proposals", []):
+            rust_proposals_by_name[prop["proposal_name"]] = prop
         record = build_round_record(round_num, calibrated_before, calibrated_after, judge_ruling)
         rounds.append(record)
         sign = "+" if record.delta >= 0 else ""
@@ -783,6 +788,7 @@ async def run_audit_workflow(
         "checkpoint_path": str(state_path) if state_path else None,
         "scorecard": scorecard,
         "rounds": [r.__dict__ for r in rounds],
+        "python_to_rust_proposals_awaiting_user_approval": list(rust_proposals_by_name.values()),
     }
 
 

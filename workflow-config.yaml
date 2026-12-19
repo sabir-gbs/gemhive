@@ -108,6 +108,15 @@ audit_policy:
       early_stop: true
       report_before_after: true
       user_extension_max_rounds: 3
+  python_to_rust_policy:
+    enabled: true
+    applies_to_languages: ["python"]
+    wholesale_migration_forbidden: true
+    target_bottleneck_budget_pct: 3
+    target_speedup_order: "100x_speed_or_major_memory_cpu_gain"
+    requires_judge_vetting: true
+    requires_explicit_user_approval: true
+    auto_execute_forbidden: true
 
 naming_policy:
   style: "kebab-case"

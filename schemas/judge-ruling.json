@@ -121,6 +121,32 @@
         }
       }
     },
+    "python_to_rust_proposals": {
+      "type": "array",
+      "description": "Judge-vetted targeted (~3% hot-path) Python-to-Rust migration proposals surfaced for explicit user approval. NEVER auto-executed in binding_work_order.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "proposal_name",
+          "target_scope",
+          "location",
+          "bottleneck_profile",
+          "estimated_gain",
+          "migration_boundary",
+          "requires_user_approval"
+        ],
+        "properties": {
+          "proposal_name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48 },
+          "target_scope": { "type": "string", "enum": ["specific_hotpath", "whole_isolated_kernel"] },
+          "location": { "type": "string" },
+          "bottleneck_profile": { "type": "string" },
+          "estimated_gain": { "type": "string" },
+          "migration_boundary": { "type": "string" },
+          "requires_user_approval": { "type": "boolean", "const": true }
+        }
+      }
+    },
     "rationale": { "type": "string" }
   }
 }
