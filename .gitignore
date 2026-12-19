@@ -2,3 +2,18 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .gemini-wall/
+
+# Environment & secret files (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.secret
+.secrets/
+*cookies*.json
+*cookies*.txt
+*credentials*.json
+*token*.json
