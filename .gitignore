@@ -17,3 +17,7 @@ __pycache__/
 *cookies*.txt
 *credentials*.json
 *token*.json
+
+# Large local 4K/1080p long-form video masters (hosted on YouTube; exceeds GitHub 100 MB limit)
+media/gemhive-14min-youtube-*.mp4
+media/thumbnails/
