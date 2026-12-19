@@ -181,3 +181,7 @@ python3 -m runner.retrospective
 ```
 
 Full architecture specification: [gemhive.md](./gemhive.md)
+
+---
+
+**Author:** Sabir Semerkant
