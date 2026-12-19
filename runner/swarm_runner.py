@@ -119,9 +119,18 @@ def resolve_role_model(
     *,
     escalated: bool = False,
     security_shard: bool = False,
+    shard_tier: str | None = None,
+    delta_clean: bool = False,
 ) -> str:
-    if security_shard and role_cfg.get("security_shard_model"):
-        return str(role_cfg["security_shard_model"])
+    if security_shard or shard_tier == "security":
+        if role_cfg.get("security_shard_model"):
+            return str(role_cfg["security_shard_model"])
+    if shard_tier == "critical" and role_cfg.get("critical_shard_model"):
+        return str(role_cfg["critical_shard_model"])
+    if shard_tier == "docs" and role_cfg.get("docs_shard_model"):
+        return str(role_cfg["docs_shard_model"])
+    if delta_clean and tier == "Complex" and role_cfg.get("delta_clean_model"):
+        return str(role_cfg["delta_clean_model"])
     if escalated and role_cfg.get("escalation_model"):
         return str(role_cfg["escalation_model"])
     model = role_cfg["models"].get(tier)
@@ -167,9 +176,18 @@ def build_agy_command(
     repo_root: Path = REPO_ROOT,
     escalated: bool = False,
     security_shard: bool = False,
+    shard_tier: str | None = None,
+    delta_clean: bool = False,
 ) -> tuple[list[str], str]:
     role_cfg = config["roles"][role_name]
-    model_id = resolve_role_model(role_cfg, tier, escalated=escalated, security_shard=security_shard)
+    model_id = resolve_role_model(
+        role_cfg,
+        tier,
+        escalated=escalated,
+        security_shard=security_shard,
+        shard_tier=shard_tier,
+        delta_clean=delta_clean,
+    )
     schema_path = str((repo_root / role_cfg["schema"]).resolve())
     timeout = (
         role_cfg.get("complex_timeout", role_cfg["timeout"])
@@ -414,6 +432,8 @@ class SwarmController:
         owned_paths: Sequence[str] = (),
         escalated: bool = False,
         security_shard: bool = False,
+        shard_tier: str | None = None,
+        delta_clean: bool = False,
     ) -> dict[str, Any]:
         validate_kebab_name(actor_name, kind="subagent")
         verify_requester_actor_wall(
@@ -436,6 +456,8 @@ class SwarmController:
             repo_root=self.repo_root,
             escalated=escalated,
             security_shard=security_shard,
+            shard_tier=shard_tier,
+            delta_clean=delta_clean,
         )
 
         env = dict(os.environ)
@@ -669,12 +691,24 @@ async def run_audit_workflow(
         }
 
         async def _run_auditor(shard: dict[str, Any]) -> dict[str, Any]:
+            lens_lower = str(shard.get("lens", "")).lower()
+            inferred_tier = shard.get("shard_tier")
+            if not inferred_tier:
+                if shard.get("security_shard"):
+                    inferred_tier = "security"
+                elif any(k in lens_lower for k in ("security", "concurrency", "correctness", "eval")):
+                    inferred_tier = "critical"
+                elif any(k in lens_lower for k in ("doc", "format", "copy", "ux")):
+                    inferred_tier = "docs"
+                else:
+                    inferred_tier = "standard"
             return await controller.invoke_role(
                 requester_id="orchestrator-eval-planner",
                 actor_name=shard["subagent_name"],
                 role_name="auditor",
                 tier=tier,
                 security_shard=bool(shard.get("security_shard", False)),
+                shard_tier=inferred_tier,
                 shared_context=shared_audit_ctx,
                 payload={
                     "audit_round": round_num,
@@ -830,11 +864,18 @@ async def run_audit_workflow(
         _log_progress(f"[R{round_num}] launching Delta Re-Audit ({len(shards)} shards)")
         re_audit_reports = await asyncio.gather(*[_run_auditor(s) for s in shards])
         after_pipe = seal_direct_audit_pipe(re_audit_reports)
+        has_critical_or_cheat = any(
+            r.get("verdict") == "CHEAT_VIOLATION"
+            or bool(r.get("cheat_signals_detected"))
+            or any(f.get("auditor_proposed_severity") == "critical" for f in r.get("findings", []))
+            for r in re_audit_reports
+        )
         after_judge = await controller.invoke_role(
             requester_id="auditor-delta-pipe",
             actor_name=f"judge-after-r{round_num}",
             role_name="judge",
             tier=tier,
+            delta_clean=not has_critical_or_cheat,
             payload={
                 "session_name": session_name,
                 "audit_round": round_num,

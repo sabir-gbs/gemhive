@@ -390,6 +390,22 @@ class TestSwarmRunnerConfigAndQuota(unittest.TestCase):
         self.assertEqual(summary["cache_hit_pct"], "75.00")
         self.assertEqual(summary["total_duration_seconds"], "8.50")
 
+    def test_tiered_auditor_shards_and_smart_delta_judge_models(self) -> None:
+        cfg = load_config()
+        _, m_docs = build_agy_command("auditor", "Complex", "p", cfg, shard_tier="docs")
+        _, m_std = build_agy_command("auditor", "Complex", "p", cfg, shard_tier="standard")
+        _, m_crit = build_agy_command("auditor", "Complex", "p", cfg, shard_tier="critical")
+        _, m_sec = build_agy_command("auditor", "Complex", "p", cfg, shard_tier="security")
+        self.assertEqual(m_docs, "gemini-helium-high")
+        self.assertEqual(m_std, "gemini-4-neon-medium")
+        self.assertEqual(m_crit, "gemini-4-neon-high")
+        self.assertEqual(m_sec, "gemini-4-neon-xhigh")
+
+        _, j_full = build_agy_command("judge", "Complex", "p", cfg, delta_clean=False)
+        _, j_delta = build_agy_command("judge", "Complex", "p", cfg, delta_clean=True)
+        self.assertEqual(j_full, "gemini-4-neon-xhigh")
+        self.assertEqual(j_delta, "gemini-4-neon-high")
+
     def test_multi_round_carries_forward_after_judge_without_duplicate_audit(self) -> None:
         import asyncio
         from unittest.mock import AsyncMock, patch

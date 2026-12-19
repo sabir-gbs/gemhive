@@ -1,6 +1,6 @@
 # Gemini 4 Multi-Agent Workflow Specification
 
-> **Status:** v1.8 — Approved Architecture Specification  
+> **Status:** v1.9 — Approved Architecture Specification  
 > **Runtime & Billing:** Antigravity CLI (`agy`) — Gemini 4 Monthly Subscription Plan *(Zero API Keys / Pay-Per-Token Billing)*  
 > **Target Models (`agy models`):** `gemini-pro-orchestrator-neon`, `gemini-4-neon-{low,medium,high,xhigh}`, `gemini-helium-{low,medium,high,xhigh}`  
 > **Active Roles:** 13 (6 Core Execution/Governance + 7 Supporting/Specialist)  
@@ -52,6 +52,7 @@ All roles run via the **Antigravity CLI (`agy`)** authenticated to the **Gemini 
 - **4-Step Quota-Optimal Escalation Ladder (Helium Before Neon):** Because `agy` weekly subscription quota drains proportionally to token cost, never jump straight from `gemini-helium-medium` to `gemini-4-neon-high` on a bounded task. Follow: `gemini-helium-medium` → `gemini-helium-high` → `gemini-helium-xhigh` *(tough bounded SWE/QA)* → `gemini-4-neon-high` *(confirmed architectural/concurrency/ambiguity root cause)* → `gemini-4-neon-xhigh` *(Complex Judge or last-resort blocker only)*.
 - **Prefix-Cache-First Prompt Order (`cache_read_tokens` Maximizer):** Assemble every swarm prompt strictly as `_base-policy.md` → `<role>.md` → `shared_static_context` (spec/hard evals/files) → `shard_specific_payload` so parallel `Auditor` and `Coder` shards share an identical byte prefix for Gemini prefix caching. Compact inputs >20k tokens before `gemini-4-neon-xhigh` (`Judge`) to preserve thinking headroom inside Neon's unified 1M context pool.
 - **Native `agy` Token/Thinking/Cache Telemetry:** Capture `duration_seconds`, `num_turns`, `input_tokens`, `output_tokens`, `thinking_tokens`, and `cache_read_tokens` per call to `.gemini-wall/runs/<session-name>/telemetry.jsonl` for deterministic Python (`Decimal`) post-run analysis.
+- **Burn-Rate-Optimized Auditor Shards & Delta-Judge Effort:** Because thinking/output tokens cost `5×` uncached input and `100×` cached input (with Neon `2×` Helium), Complex Auditor swarms run standard shards at `gemini-4-neon-medium` (docs/formatting shards at `gemini-helium-high`), reserving `gemini-4-neon-high` for security/concurrency/core-eval shards (`xhigh` for crypto/auth/billing). `Judge` runs `gemini-4-neon-xhigh` on Round 1 full swarm triage and any round with `CRITICAL`/cheat signals, stepping down to `gemini-4-neon-high` on clean Delta Re-Audits (still outranking `neon-medium` Auditors). Keep JSON prose fields (`rationale`/`summary`/`issue`/`note`) to 1–2 crisp sentences citing `path:line`.
 
 ---
 
@@ -79,8 +80,8 @@ Every task (and decomposed subtask, including Judge-approved remediation items) 
 | 6 | **Senior Coder** | *Not assigned* | *Escalation only* (**Neon `high`** if Coder fails 2 loops or Judge flags a `CRITICAL` gap) | **Neon `high`** → **Neon `xhigh`** (1–2 core builders owning hard paths & `CRITICAL`/`HIGH` structural remediations) |
 | 7 | **Content Writer** | **Helium `low`** (changelogs, short copy, simple docs) | **Helium `medium`** (guides, READMEs, structured docs; runs in parallel) | **Neon `medium`** → `high` (RFCs, architecture docs, high-stakes public copy) |
 | 8 | **QA / Test Engineer** | *Automated checks only* | **Helium `medium`–`high`** (writes spec-driven & eval-backed tests *in parallel*) | **Helium `high`–`xhigh`** (1–2 parallel QA agents writing adversarial, perf & regression suites) |
-| 9 | **Auditor** | **Helium `high`** *(or `Neon low`)* — **1 round** verifying compact evals & reporting **Before/After score** | **Neon `medium`** *(1–2 parallel Auditors; **up to 2 rounds**, 10-criteria Before/After score + per-gap hard evals)* | **Neon `high`** *(Parallel **Auditor Swarm**, **up to 3 rounds** targeting **95+/100** across 10 criteria + per-gap hard evals; `xhigh` on security/crypto shard)* |
-| 10 | **Judge** *(Higher Quality Tier)* | *Bypassed* | **Neon `high`** *(Runs whenever Auditor reports >=1 finding: classifies `CRITICAL`/`HIGH`/`MEDIUM`/`LOW` & rejects `IGNORE / SLOP`; skipped only if Auditor = `CLEAN`)* | **Neon `xhigh`** *(Mandatory post-Audit triage & anti-slop filter across Auditor Swarm + final acceptance gate & dispute arbiter)* |
+| 9 | **Auditor** | **Helium `high`** *(or `Neon low`)* — **1 round** verifying compact evals & reporting **Before/After score** | **Neon `medium`** *(1–2 parallel Auditors; **up to 2 rounds**, 10-criteria Before/After score + per-gap hard evals)* | **Tiered Auditor Swarm** *(**up to 3 rounds** targeting **95+/100**): `gemini-4-neon-medium` standard shards, `gemini-helium-high` docs shards, `gemini-4-neon-high` security/concurrency/eval shards (`xhigh` crypto/auth)* |
+| 10 | **Judge** *(Higher Quality Tier)* | *Bypassed* | **Neon `high`** *(Runs whenever Auditor reports >=1 finding: classifies `CRITICAL`/`HIGH`/`MEDIUM`/`LOW` & rejects `IGNORE / SLOP`; skipped only if Auditor = `CLEAN`)* | **`gemini-4-neon-xhigh`** *(Round 1 full swarm triage & any `CRITICAL`/cheat round)* / **`gemini-4-neon-high`** *(clean Delta Re-Audits)* |
 | 11 | **Context Compactor** | *Bypassed* | *Threshold utility (>20k tokens / old screenshots)* (**`gemini-helium-low`**) | *Threshold utility (large logs/diffs/GUI traces)* (**`gemini-helium-low`**) |
 | 12 | **Computer User** | **Helium `low`** → `medium` (linear browser/GUI steps, simple forms, quick visual check) | **Helium `medium`** → `high` (multi-page JS apps, modals, E2E visual verification) | **Helium `high`** *(action loop)* + **Neon `medium`–`high`** *(stuck recovery, ambiguous visual diagnosis & high-stakes UI actions)* |
 | 13 | **Numerical Analyst** *(`numerical-analysis` rule)* | **Helium `medium`** (deterministic Python script for exact sums, deltas, conversions, basic stats + insights) | **Helium `high`** → **Neon `medium`–`high`** (Python scripts for cost/perf benchmarks, A/B stats, regression/cohort analysis + insights) | **Neon `high`** → **Neon `xhigh`** (complex statistical/financial/Monte Carlo/capacity modeling in Python + deep quantitative insight synthesis) |
@@ -816,7 +817,7 @@ flowchart TD
 
 ---
 
-## 14. Design Checklist (20 / 20 Locked — v1.8 Complete)
+## 14. Design Checklist (21 / 21 Locked — v1.9 Complete)
 
 | # | Decision Topic | Status | Locked Decision |
 | :--- | :--- | :--- | :--- |
@@ -840,3 +841,4 @@ flowchart TD
 | 18 | Strict No-Hallucination (mechanical + Neon/Helium) | **Locked (v1.6)** | `runner/wall.py::verify_citations` mechanical file:line verification (`HALLUCINATION_VIOLATION`), zero unread-file extrapolation, quote-before-critique (`Auditor`/`Judge`), zero synthetic/projected metrics, zero-memory API/flag lookup, and explicit `UNVERIFIED`/`BLOCKED` abstention |
 | 19 | Neon/Helium prefix-cache layout, 4-step escalation ladder & telemetry | **Locked (v1.7)** | Prefix-cache-first prompt ordering (`_base-policy` → `<role>` → `shared_static_context` → `shard_payload`), 4-step Helium-first escalation ladder (`helium-med → helium-high → helium-xhigh → neon-high → neon-xhigh`), and per-call `agy` token/thinking/cache telemetry logged to `telemetry.jsonl` |
 | 20 | No Quiet Failures (fail loudly & fail-closed security) | **Locked (v1.8)** | Zero swallowed exceptions, zero unchecked subprocess exit codes, fail-closed Virtual Wall hook on malformed input, and loud error surfacing on any failure or degradation |
+| 21 | Subscription burn-rate tuning (tiered shards, Delta-Judge, concise JSON) | **Locked (v1.9)** | Tiered Complex Auditor shards (`helium-high` docs, `neon-medium` standard, `neon-high` critical, `neon-xhigh` security), `neon-xhigh` Round 1 Judge → `neon-high` clean Delta-Judge, and 1–2 sentence JSON prose conciseness rule |

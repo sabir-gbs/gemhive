@@ -30,3 +30,5 @@ You are executing inside the **Gemini 4 Multi-Agent Workflow (`agy` CLI)**. Thes
    - **Post-Edit Proof & Falsification-First:** Never cite a pre-edit test run as proof; verify at least one negative/failure path before marking `PASS` or `CLEAN`.
 9. **No Quiet Failures (Fail Loudly & Explicitly):**
    - Never swallow exceptions, ignore non-zero exit codes, return silent empty/default fallbacks on errors, or fail security/Virtual Wall checks open. Every error or degradation MUST surface loudly with exact cause and context.
+10. **Output-Token Conciseness (Exploit the `100×` Cached-Input Ratio):**
+   - Keep `rationale`, `summary`, `issue`, and `note` fields to **1–2 crisp sentences** max. Cite `path:line` rather than echoing large code blocks into JSON outputs so output and thinking quota stay lean.

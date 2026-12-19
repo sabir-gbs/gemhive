@@ -176,6 +176,8 @@ anti_delusion_and_model_policies:
   gemini4_runtime_optimizations:
     prefix_cache_prompt_order: ["_base-policy.md", "<role>.md", "shared_static_context", "shard_specific_payload"]
     neon_unified_1m_compaction_threshold_tokens: 20000
+    concise_json_prose_max_sentences: 2
+    prefer_path_line_citations_over_code_echo: true
     escalation_ladder:
       - "gemini-helium-medium"
       - "gemini-helium-high"
@@ -367,7 +369,9 @@ roles:
     models:
       Low: "gemini-helium-high"
       Medium: "gemini-4-neon-medium"
-      Complex: "gemini-4-neon-high"
+      Complex: "gemini-4-neon-medium"
+    docs_shard_model: "gemini-helium-high"
+    critical_shard_model: "gemini-4-neon-high"
     security_shard_model: "gemini-4-neon-xhigh"
   judge:
     id: 10
@@ -383,6 +387,7 @@ roles:
       Low: null
       Medium: "gemini-4-neon-high"
       Complex: "gemini-4-neon-xhigh"
+    delta_clean_model: "gemini-4-neon-high"
   context-compactor:
     id: 11
     group: "supporting"
