@@ -270,6 +270,19 @@ def partition_conflict_free_batches(
     return batches
 
 
+def make_unique_subagent_name(role_name: str, task_name: str, used_names: set[str]) -> str:
+    """Build a unique <=32-char purpose-driven kebab-case subagent name without truncation collisions."""
+    base = f"{role_name}-{task_name}"[:32].rstrip("-")
+    candidate = base
+    counter = 2
+    while candidate in used_names:
+        suffix = f"-{counter}"
+        candidate = f"{base[: 32 - len(suffix)].rstrip('-')}{suffix}"
+        counter += 1
+    used_names.add(candidate)
+    return validate_kebab_name(candidate, kind="subagent")
+
+
 def rollback_workspace_paths(workspace: Path, paths: Sequence[str]) -> None:
     """Rollback tainted diffs on CheatViolationError (`rollback_tainted_diff: true`)."""
     if not paths:
@@ -488,6 +501,7 @@ async def run_audit_workflow(
     controller = SwarmController(config, workspace, max_swarm=eff_swarm, max_neon=eff_neon)
     state_root = workspace / config["runtime"].get("state_dir", ".gemini-wall/runs")
 
+    pending_judge_ruling: dict[str, Any] | None = None
     if resume_state_path is not None:
         prior = load_run_checkpoint(resume_state_path)
         session_name = prior["session_name"]
@@ -495,8 +509,12 @@ async def run_audit_workflow(
         hard_evals = prior["hard_evals"]
         shards = prior["shards"]
         rounds = [RoundScoreRecord(**r) for r in prior["rounds"]]
+        pending_judge_ruling = prior.get("pending_judge_ruling")
         round_num = len(rounds) + 1
-        _log_progress(f"resumed session={session_name} tier={tier} at Round {round_num}")
+        _log_progress(
+            f"resumed session={session_name} tier={tier} at Round {round_num} "
+            f"(carry_over_ruling={pending_judge_ruling is not None})"
+        )
     else:
         # 1. Triage
         triage = await controller.invoke_role(
@@ -549,9 +567,11 @@ async def run_audit_workflow(
 
     gate_status = "NEXT_ROUND"
     state_path: Path | None = None
+    used_worker_names: set[str] = set()
 
     while gate_status == "NEXT_ROUND":
-        _log_progress(f"[R{round_num}] launching Auditor Swarm ({len(shards)} shards)")
+        run_dir = state_root / session_name
+        run_dir.mkdir(parents=True, exist_ok=True)
 
         async def _run_auditor(shard: dict[str, Any]) -> dict[str, Any]:
             return await controller.invoke_role(
@@ -570,53 +590,61 @@ async def run_audit_workflow(
                 },
             )
 
-        audit_reports = await asyncio.gather(*[_run_auditor(s) for s in shards])
-        sealed_pipe = seal_direct_audit_pipe(audit_reports)
-        raw_before_criteria = aggregate_swarm_criteria(audit_reports, strategy="min")
+        if pending_judge_ruling is not None and tier != "Low":
+            # Carry forward previous round's post-remediation Judge ruling to avoid duplicate audits
+            _log_progress(f"[R{round_num}] reusing previous round's post-remediation Judge ruling (zero duplicate audit)")
+            judge_ruling = pending_judge_ruling
+            pending_judge_ruling = None
+            locked_ruling = lock_judge_ruling(judge_ruling)
+        else:
+            _log_progress(f"[R{round_num}] launching Auditor Swarm ({len(shards)} shards)")
+            audit_reports = await asyncio.gather(*[_run_auditor(s) for s in shards])
+            sealed_pipe = seal_direct_audit_pipe(audit_reports)
+            raw_before_criteria = aggregate_swarm_criteria(audit_reports, strategy="min")
+            (run_dir / f"round-{round_num}-audit-pipe.json").write_text(
+                json.dumps(sealed_pipe, indent=2, sort_keys=True), encoding="utf-8"
+            )
 
-        run_dir = state_root / session_name
-        run_dir.mkdir(parents=True, exist_ok=True)
-        (run_dir / f"round-{round_num}-audit-pipe.json").write_text(
-            json.dumps(sealed_pipe, indent=2, sort_keys=True), encoding="utf-8"
-        )
+            if tier == "Low":
+                record = build_round_record(round_num, raw_before_criteria, raw_before_criteria)
+                rounds.append(record)
+                gate_status = evaluate_round_gate("Low", round_num, record.score_after)
+                state_path = save_run_checkpoint(
+                    state_root,
+                    session_name,
+                    {
+                        "session_name": session_name,
+                        "tier": tier,
+                        "hard_evals": hard_evals,
+                        "shards": shards,
+                        "gate_status": gate_status,
+                        "pending_judge_ruling": None,
+                        "rounds": [r.__dict__ for r in rounds],
+                    },
+                )
+                break
 
-        if tier == "Low":
-            record = build_round_record(round_num, raw_before_criteria, raw_before_criteria)
-            rounds.append(record)
-            gate_status = evaluate_round_gate("Low", round_num, record.score_after)
-            state_path = save_run_checkpoint(
-                state_root,
-                session_name,
-                {
+            # Direct Audit -> Higher-Quality Judge (FINAL_BINDING anti-slop triage)
+            _log_progress(
+                f"[R{round_num}] invoking Judge anti-slop triage (pipe={sealed_pipe['bundle_sha256'][:12]})"
+            )
+            judge_ruling = await controller.invoke_role(
+                requester_id="auditor-swarm-pipe",
+                actor_name=f"judge-{session_name[:20]}-r{round_num}".rstrip("-"),
+                role_name="judge",
+                tier=tier,
+                payload={
                     "session_name": session_name,
-                    "tier": tier,
+                    "audit_round": round_num,
+                    "objective": objective,
                     "hard_evals": hard_evals,
-                    "shards": shards,
-                    "gate_status": gate_status,
-                    "rounds": [r.__dict__ for r in rounds],
+                    "sealed_audit_pipe": sealed_pipe,
                 },
             )
-            break
-
-        # Direct Audit -> Higher-Quality Judge (FINAL_BINDING anti-slop triage)
-        _log_progress(f"[R{round_num}] invoking Judge anti-slop triage (pipe={sealed_pipe['bundle_sha256'][:12]})")
-        judge_ruling = await controller.invoke_role(
-            requester_id="auditor-swarm-pipe",
-            actor_name=f"judge-{session_name[:20]}-r{round_num}".rstrip("-"),
-            role_name="judge",
-            tier=tier,
-            payload={
-                "session_name": session_name,
-                "audit_round": round_num,
-                "objective": objective,
-                "hard_evals": hard_evals,
-                "sealed_audit_pipe": sealed_pipe,
-            },
-        )
-        locked_ruling = lock_judge_ruling(judge_ruling)
-        (run_dir / f"round-{round_num}-judge-ruling.json").write_text(
-            json.dumps(locked_ruling, indent=2, sort_keys=True), encoding="utf-8"
-        )
+            locked_ruling = lock_judge_ruling(judge_ruling)
+            (run_dir / f"round-{round_num}-judge-ruling.json").write_text(
+                json.dumps(locked_ruling, indent=2, sort_keys=True), encoding="utf-8"
+            )
 
         calibrated_before = judge_ruling["calibrated_criteria_scores"]
         before_score = compute_total_score(calibrated_before)
@@ -649,6 +677,7 @@ async def run_audit_workflow(
                     "hard_evals": hard_evals,
                     "shards": shards,
                     "gate_status": gate_status,
+                    "pending_judge_ruling": None,
                     "rounds": [r.__dict__ for r in rounds],
                 },
             )
@@ -663,7 +692,7 @@ async def run_audit_workflow(
             for wave_idx, batch in enumerate(batches, start=1):
                 async def _run_remediation(item: dict[str, Any], owned: list[str]) -> dict[str, Any]:
                     worker_role = item["assigned_role"]
-                    worker_name = f"{worker_role}-{item['task_name']}"[:32].rstrip("-")
+                    worker_name = make_unique_subagent_name(worker_role, item["task_name"], used_worker_names)
                     return await controller.invoke_role(
                         requester_id="judge-binding-order",
                         actor_name=worker_name,
@@ -691,7 +720,7 @@ async def run_audit_workflow(
             rollback_workspace_paths(workspace, target_paths)
             raise
 
-        # Delta Re-Audit to measure exact After score
+        # Delta Re-Audit to measure exact After score (and produce next round's work order if needed)
         _log_progress(f"[R{round_num}] launching Delta Re-Audit ({len(shards)} shards)")
         re_audit_reports = await asyncio.gather(*[_run_auditor(s) for s in shards])
         after_pipe = seal_direct_audit_pipe(re_audit_reports)
@@ -730,6 +759,7 @@ async def run_audit_workflow(
             remaining_critical=rem_crit,
             authorized_extra_rounds=authorized_extra_rounds,
         )
+        pending_judge_ruling = after_judge if gate_status in {"NEXT_ROUND", "REQUEST_USER_EXTENSION"} else None
         state_path = save_run_checkpoint(
             state_root,
             session_name,
@@ -739,6 +769,7 @@ async def run_audit_workflow(
                 "hard_evals": hard_evals,
                 "shards": shards,
                 "gate_status": gate_status,
+                "pending_judge_ruling": pending_judge_ruling,
                 "rounds": [r.__dict__ for r in rounds],
             },
         )

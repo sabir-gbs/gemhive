@@ -21,9 +21,11 @@ from runner.swarm_runner import (
     build_agy_command,
     load_config,
     load_run_checkpoint,
+    make_unique_subagent_name,
     parse_agy_json_output,
     parse_quota_status,
     partition_conflict_free_batches,
+    run_audit_workflow,
     save_run_checkpoint,
     validate_repo_assets,
 )
@@ -297,6 +299,181 @@ class TestSwarmRunnerConfigAndQuota(unittest.TestCase):
             saved = save_run_checkpoint(state_dir, "audit-gemini-workflow-spec", payload)
             loaded = load_run_checkpoint(saved)
             self.assertEqual(loaded, payload)
+
+    def test_unique_subagent_name_avoids_truncation_collision(self) -> None:
+        used: set[str] = set()
+        n1 = make_unique_subagent_name("content-writer", "update-section-eleven-virtual-wall-a", used)
+        n2 = make_unique_subagent_name("content-writer", "update-section-eleven-virtual-wall-b", used)
+        self.assertNotEqual(n1, n2)
+        self.assertLessEqual(len(n1), 32)
+        self.assertLessEqual(len(n2), 32)
+        self.assertTrue(n2.endswith("-2"))
+
+    def test_multi_round_carries_forward_after_judge_without_duplicate_audit(self) -> None:
+        import asyncio
+        from unittest.mock import AsyncMock, patch
+
+        cfg = load_config()
+        role_calls: list[str] = []
+
+        r1_judge = {
+            "task_name": "judge-r1",
+            "agent_name": "judge-spec-r1",
+            "ruling_authority": "FINAL_BINDING",
+            "audit_round": 1,
+            "triage_verdict": "REMEDIATE",
+            "calibrated_criteria_scores": _scores(8),
+            "binding_work_order": [
+                {
+                    "task_name": "fix-spec-gap-one",
+                    "source_findings": ["gap-one"],
+                    "judge_severity": "HIGH",
+                    "assigned_complexity": "Medium",
+                    "assigned_role": "content-writer",
+                    "location": "gemini-workflow.md:10",
+                    "remediation_directive": "Fix gap one",
+                    "validated_hard_evals": [{"id": "eval-gap-one", "criterion": "fixed", "verification": "check"}],
+                }
+            ],
+            "deferred_low": [],
+            "ignored_slop": [],
+            "rationale": "Round 1 triage",
+        }
+        r1_after_judge = {
+            **r1_judge,
+            "audit_round": 1,
+            "calibrated_criteria_scores": _scores(9),  # 90/100 < 95 -> triggers Round 2
+            "binding_work_order": [
+                {
+                    **r1_judge["binding_work_order"][0],
+                    "task_name": "fix-spec-gap-two",
+                }
+            ],
+        }
+        r2_after_judge = {
+            **r1_judge,
+            "audit_round": 2,
+            "triage_verdict": "PASS",
+            "calibrated_criteria_scores": _scores(10, docs_deliverable_clarity=9),  # 99/100 >= 95 -> Early Stop!
+            "binding_work_order": [],
+        }
+        judge_seq = iter([r1_judge, r1_after_judge, r2_after_judge])
+
+        async def fake_invoke(self_ctrl, *, role_name, **kwargs):
+            role_calls.append(role_name)
+            if role_name == "triage":
+                return {
+                    "session_name": "audit-spec-test",
+                    "task_name": "audit-spec-doc",
+                    "complexity": "Complex",
+                    "risk_overrides_triggered": [],
+                    "requires_numerical_analyst": False,
+                    "requires_computer_user": False,
+                    "rationale": "Complex spec",
+                    "compact_hard_evals": [],
+                }
+            if role_name == "orchestrator":
+                return {
+                    "session_name": "audit-spec-test",
+                    "sub_session_name": "audit-spec-r1",
+                    "orchestrator_name": "orchestrator-spec-audit",
+                    "complexity": "Complex",
+                    "tasks": [
+                        {
+                            "task_name": "audit-spec-core",
+                            "subagent_name": "content-writer-spec",
+                            "assigned_role": "content-writer",
+                            "complexity": "Complex",
+                            "owned_paths": ["gemini-workflow.md"],
+                            "objective": "Audit spec",
+                            "context_refs": ["gemini-workflow.md"],
+                            "constraints": [],
+                            "hard_evals": [
+                                {
+                                    "id": "eval-consistent",
+                                    "category": "quality",
+                                    "criterion": "Consistent",
+                                    "verification": "Check",
+                                    "blocking": True,
+                                }
+                            ],
+                        }
+                    ],
+                    "auditor_shards": [
+                        {
+                            "subagent_name": "auditor-spec-quality",
+                            "lens": "quality",
+                            "scope_paths": ["gemini-workflow.md"],
+                            "security_shard": False,
+                        }
+                    ],
+                }
+            if role_name == "auditor":
+                return {
+                    "task_name": "audit-spec-doc",
+                    "subagent_name": "auditor-spec-quality",
+                    "auditor_lens": "quality",
+                    "audit_round": kwargs["payload"]["audit_round"],
+                    "verdict": "FINDINGS_REPORTED",
+                    "criteria_scores": _scores(8),
+                    "original_eval_verification": [],
+                    "findings": [],
+                    "cheat_signals_detected": [],
+                }
+            if role_name == "judge":
+                return next(judge_seq)
+            return {
+                "task_name": "fix-spec",
+                "subagent_name": "content-writer-fix",
+                "status": "COMPLETED",
+                "artifacts": ["gemini-workflow.md"],
+                "eval_report": [],
+                "summary": "Fixed",
+            }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            (ws / "gemini-workflow.md").write_text("# Spec\n", encoding="utf-8")
+            with (
+                patch("runner.swarm_runner.check_live_quota") as mock_q,
+                patch("runner.swarm_runner.rename_live_session", return_value=False),
+                patch("runner.swarm_runner._git_diff", return_value=""),
+                patch("runner.swarm_runner.SwarmController.invoke_role", new=fake_invoke),
+            ):
+                mock_q.return_value = parse_quota_status(
+                    json.dumps(
+                        {
+                            "command": {
+                                "data": {
+                                    "groups": [
+                                        {
+                                            "name": "Gemini Models",
+                                            "buckets": [{"id": "gemini-weekly", "remaining_fraction": 0.99, "reset_time": ""}],
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ),
+                    cfg,
+                )
+                result = asyncio.run(
+                    run_audit_workflow(
+                        objective="Audit spec",
+                        target_paths=["gemini-workflow.md"],
+                        workspace=ws,
+                        config=cfg,
+                    )
+                )
+        self.assertEqual(result["gate_status"], "DONE_EARLY_STOP")
+        self.assertEqual(len(result["rounds"]), 2)
+        self.assertEqual(result["rounds"][0]["score_before"], 80)
+        self.assertEqual(result["rounds"][0]["score_after"], 90)
+        self.assertEqual(result["rounds"][1]["score_before"], 90)
+        self.assertEqual(result["rounds"][1]["score_after"], 99)
+        # Exactly 3 auditor passes (R1 initial, R1 delta, R2 delta) & 3 judge passes — ZERO duplicate R2 initial pass!
+        self.assertEqual(role_calls.count("auditor"), 3)
+        self.assertEqual(role_calls.count("judge"), 3)
 
 
 if __name__ == "__main__":
