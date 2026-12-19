@@ -19,14 +19,17 @@ from runner.audit_loop import (
 from runner.naming import NamingViolationError, validate_kebab_name
 from runner.swarm_runner import (
     build_agy_command,
+    compose_role_prompt,
     load_config,
     load_run_checkpoint,
     make_unique_subagent_name,
+    parse_agy_json_envelope,
     parse_agy_json_output,
     parse_quota_status,
     partition_conflict_free_batches,
     run_audit_workflow,
     save_run_checkpoint,
+    summarize_telemetry,
     validate_repo_assets,
 )
 from runner.virtual_wall_hook import evaluate_hook
@@ -332,6 +335,43 @@ class TestSwarmRunnerConfigAndQuota(unittest.TestCase):
         self.assertLessEqual(len(n1), 32)
         self.assertLessEqual(len(n2), 32)
         self.assertTrue(n2.endswith("-2"))
+
+    def test_prefix_cache_order_and_telemetry_extraction(self) -> None:
+        cfg = load_config()
+        shared = {"session_name": "audit-spec", "hard_evals": [{"id": "eval-one"}]}
+        p1 = compose_role_prompt("auditor", {"lens": "security"}, cfg, shared_context=shared)
+        p2 = compose_role_prompt("auditor", {"lens": "performance"}, cfg, shared_context=shared)
+        # Everything up to the shard-specific payload marker MUST be byte-identical for Gemini prefix caching
+        marker = "## Input Handoff Payload (SCHEMA_ONLY)"
+        self.assertEqual(p1.split(marker)[0], p2.split(marker)[0])
+
+        raw = json.dumps(
+            {
+                "conversation_id": "conv-1",
+                "duration_seconds": 4.25,
+                "num_turns": 2,
+                "structured_output": {"verdict": "CLEAN"},
+                "usage": {
+                    "input_tokens": 1000,
+                    "output_tokens": 200,
+                    "thinking_tokens": 150,
+                    "cache_read_tokens": 3000,
+                    "total_tokens": 4350,
+                },
+            }
+        )
+        parsed, tel = parse_agy_json_envelope(raw)
+        self.assertEqual(parsed, {"verdict": "CLEAN"})
+        self.assertEqual(tel["thinking_tokens"], 150)
+        self.assertEqual(tel["cache_read_tokens"], 3000)
+
+        summary = summarize_telemetry(
+            [{"model": "gemini-4-neon-high", **tel}, {"model": "gemini-helium-medium", **tel}]
+        )
+        self.assertEqual(summary["neon_calls"], 1)
+        self.assertEqual(summary["helium_calls"], 1)
+        self.assertEqual(summary["cache_hit_pct"], "75.00")
+        self.assertEqual(summary["total_duration_seconds"], "8.50")
 
     def test_multi_round_carries_forward_after_judge_without_duplicate_audit(self) -> None:
         import asyncio

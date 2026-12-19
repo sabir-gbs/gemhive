@@ -139,15 +139,23 @@ def compose_role_prompt(
     payload: dict[str, Any],
     config: dict[str, Any],
     repo_root: Path = REPO_ROOT,
+    *,
+    shared_context: dict[str, Any] | None = None,
 ) -> str:
+    """Assemble prompt in strict prefix-cache-first order for Neon/Helium `cache_read_tokens`.
+
+    Order: `_base-policy.md` -> `<role>.md` -> `shared_static_context` -> `shard_specific_payload`.
+    """
     base_text = (repo_root / "prompts" / "_base-policy.md").read_text(encoding="utf-8")
     role_prompt_path = repo_root / config["roles"][role_name]["prompt"]
     role_text = role_prompt_path.read_text(encoding="utf-8")
+    sections = [base_text, role_text]
+    if shared_context:
+        shared_json = json.dumps(shared_context, indent=2, sort_keys=True)
+        sections.append(f"## Shared Static Context (Cached Prefix)\n```json\n{shared_json}\n```")
     payload_json = json.dumps(payload, indent=2, sort_keys=True)
-    return (
-        f"{base_text}\n\n---\n\n{role_text}\n\n---\n\n"
-        f"## Input Handoff Payload (SCHEMA_ONLY)\n```json\n{payload_json}\n```\n"
-    )
+    sections.append(f"## Input Handoff Payload (SCHEMA_ONLY)\n```json\n{payload_json}\n```\n")
+    return "\n\n---\n\n".join(sections)
 
 
 def build_agy_command(
@@ -235,6 +243,56 @@ def parse_agy_json_output(raw_stdout: str) -> dict[str, Any]:
                     return last_obj
         return envelope
     raise ValueError(f"Unexpected agy JSON output structure: {type(envelope)}")
+
+
+def parse_agy_json_envelope(raw_stdout: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return `(parsed_contract_payload, telemetry_metrics)` from `agy --output-format json`."""
+    envelope = json.loads(raw_stdout)
+    telemetry: dict[str, Any] = {}
+    if isinstance(envelope, dict):
+        usage = envelope.get("usage") if isinstance(envelope.get("usage"), dict) else {}
+        telemetry = {
+            "conversation_id": envelope.get("conversation_id", ""),
+            "duration_seconds": envelope.get("duration_seconds", 0),
+            "num_turns": envelope.get("num_turns", 0),
+            "input_tokens": int(usage.get("input_tokens", 0)),
+            "output_tokens": int(usage.get("output_tokens", 0)),
+            "thinking_tokens": int(usage.get("thinking_tokens", 0)),
+            "cache_read_tokens": int(usage.get("cache_read_tokens", 0)),
+            "total_tokens": int(usage.get("total_tokens", 0)),
+        }
+    return parse_agy_json_output(raw_stdout), telemetry
+
+
+def summarize_telemetry(records: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Deterministically summarize Neon/Helium token, thinking & cache telemetry via Decimal."""
+    neon_calls = sum(1 for r in records if is_neon_model(str(r.get("model", ""))))
+    helium_calls = len(records) - neon_calls
+    in_tok = sum(int(r.get("input_tokens", 0)) for r in records)
+    out_tok = sum(int(r.get("output_tokens", 0)) for r in records)
+    think_tok = sum(int(r.get("thinking_tokens", 0)) for r in records)
+    cache_tok = sum(int(r.get("cache_read_tokens", 0)) for r in records)
+    dur_s = sum(
+        (Decimal(str(r.get("duration_seconds", 0))) for r in records),
+        Decimal("0"),
+    ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    denom = Decimal(in_tok + cache_tok)
+    cache_hit_pct = (
+        (Decimal(cache_tok) * Decimal("100") / denom).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if denom > 0
+        else Decimal("0.00")
+    )
+    return {
+        "total_calls": len(records),
+        "neon_calls": neon_calls,
+        "helium_calls": helium_calls,
+        "input_tokens": in_tok,
+        "output_tokens": out_tok,
+        "thinking_tokens": think_tok,
+        "cache_read_tokens": cache_tok,
+        "cache_hit_pct": str(cache_hit_pct),
+        "total_duration_seconds": str(dur_s),
+    }
 
 
 def _extract_item_target_file(item: dict[str, Any], default_paths: Sequence[str]) -> str:
@@ -334,6 +392,8 @@ class SwarmController:
         self._global_sem = asyncio.Semaphore(self.max_swarm)
         self._neon_sem = asyncio.Semaphore(self.max_neon)
         self.builder_agent_ids: set[str] = set()
+        self.telemetry_records: list[dict[str, Any]] = []
+        self.telemetry_path: Path | None = None
 
     async def invoke_role(
         self,
@@ -343,6 +403,7 @@ class SwarmController:
         role_name: str,
         tier: str,
         payload: dict[str, Any],
+        shared_context: dict[str, Any] | None = None,
         owned_paths: Sequence[str] = (),
         escalated: bool = False,
         security_shard: bool = False,
@@ -357,7 +418,9 @@ class SwarmController:
         if role_name in {"coder", "senior-coder", "content-writer", "computer-user", "numerical-analyst"}:
             self.builder_agent_ids.add(actor_name)
 
-        prompt_text = compose_role_prompt(role_name, payload, self.config, self.repo_root)
+        prompt_text = compose_role_prompt(
+            role_name, payload, self.config, self.repo_root, shared_context=shared_context
+        )
         cmd, model_id = build_agy_command(
             role_name,
             tier,
@@ -393,7 +456,21 @@ class SwarmController:
                     f"agy role '{role_name}' ({actor_name}) exited {proc.returncode}: "
                     f"{stderr_b.decode('utf-8', errors='replace')[:500]}"
                 )
-            return parse_agy_json_output(stdout_b.decode("utf-8"))
+            parsed, telemetry = parse_agy_json_envelope(stdout_b.decode("utf-8"))
+            rec = {
+                "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+                "role": role_name,
+                "actor": actor_name,
+                "model": model_id,
+                "tier": tier,
+                **telemetry,
+            }
+            self.telemetry_records.append(rec)
+            if self.telemetry_path is not None:
+                self.telemetry_path.parent.mkdir(parents=True, exist_ok=True)
+                with self.telemetry_path.open("a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(rec, sort_keys=True) + "\n")
+            return parsed
 
         async def _guarded() -> dict[str, Any]:
             async with self._global_sem:
@@ -574,6 +651,13 @@ async def run_audit_workflow(
     while gate_status == "NEXT_ROUND":
         run_dir = state_root / session_name
         run_dir.mkdir(parents=True, exist_ok=True)
+        controller.telemetry_path = run_dir / "telemetry.jsonl"
+        shared_audit_ctx = {
+            "session_name": session_name,
+            "objective": objective,
+            "hard_evals": hard_evals,
+            "target_paths": list(target_paths),
+        }
 
         async def _run_auditor(shard: dict[str, Any]) -> dict[str, Any]:
             return await controller.invoke_role(
@@ -582,13 +666,11 @@ async def run_audit_workflow(
                 role_name="auditor",
                 tier=tier,
                 security_shard=bool(shard.get("security_shard", False)),
+                shared_context=shared_audit_ctx,
                 payload={
-                    "session_name": session_name,
                     "audit_round": round_num,
                     "auditor_lens": shard["lens"],
                     "scope_paths": shard["scope_paths"],
-                    "hard_evals": hard_evals,
-                    "objective": objective,
                 },
             )
 
@@ -801,6 +883,7 @@ async def run_audit_workflow(
         "scorecard": scorecard,
         "rounds": [r.__dict__ for r in rounds],
         "python_to_rust_proposals_awaiting_user_approval": list(rust_proposals_by_name.values()),
+        "telemetry_summary": summarize_telemetry(controller.telemetry_records),
     }
 
 

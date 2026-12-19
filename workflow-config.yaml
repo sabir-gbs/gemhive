@@ -173,6 +173,16 @@ anti_delusion_and_model_policies:
     max_files_per_helium_task: 3
     mandatory_post_write_readback: true
     anti_loop_strike_limit: 2
+  gemini4_runtime_optimizations:
+    prefix_cache_prompt_order: ["_base-policy.md", "<role>.md", "shared_static_context", "shard_specific_payload"]
+    neon_unified_1m_compaction_threshold_tokens: 20000
+    escalation_ladder:
+      - "gemini-helium-medium"
+      - "gemini-helium-high"
+      - "gemini-helium-xhigh"
+      - "gemini-4-neon-high"
+      - "gemini-4-neon-xhigh"
+    telemetry_file: "telemetry.jsonl"
 
 naming_policy:
   style: "kebab-case"

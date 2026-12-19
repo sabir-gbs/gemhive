@@ -1,6 +1,6 @@
 # Gemini 4 Multi-Agent Workflow Specification
 
-> **Status:** v1.6 — Approved Architecture Specification  
+> **Status:** v1.7 — Approved Architecture Specification  
 > **Runtime & Billing:** Antigravity CLI (`agy`) — Gemini 4 Monthly Subscription Plan *(Zero API Keys / Pay-Per-Token Billing)*  
 > **Target Models (`agy models`):** `gemini-pro-orchestrator-neon`, `gemini-4-neon-{low,medium,high,xhigh}`, `gemini-helium-{low,medium,high,xhigh}`  
 > **Active Roles:** 13 (6 Core Execution/Governance + 7 Supporting/Specialist)  
@@ -48,7 +48,9 @@ All roles run via the **Antigravity CLI (`agy`)** authenticated to the **Gemini 
 - **Judge Always Outranks (or Matches at Peak) Auditor Effort:** On Medium tasks, `Auditor` runs `gemini-4-neon-medium` while `Judge` runs **`gemini-4-neon-high`**. On Complex tasks, `Auditor Swarm` runs `gemini-4-neon-high` while `Judge` runs **`gemini-4-neon-xhigh`** so the Judge has strictly higher analytical clarity to spot false positives and calibrate true severity.
 - **Never use `gemini-4-neon-xhigh` per-click or as a worker default:** Reserve `xhigh` for `Judge` triage/final gates on Complex tasks and proven escalation blockers.
 - **Never use `gemini-helium-low` for complex code or numerical scripts:** Reserve `gemini-helium-low` strictly for triage, compaction, quick recon, simple docs, and linear GUI clicks.
-- **Prefer `gemini-helium-high` before escalating to `gemini-4-neon-*`:** Preserves both wall-clock speed and Neon subscription quota while closing most of the quality gap on scoped tasks.
+- **4-Step Quota-Optimal Escalation Ladder (Helium Before Neon):** Because `agy` weekly subscription quota drains proportionally to token cost, never jump straight from `gemini-helium-medium` to `gemini-4-neon-high` on a bounded task. Follow: `gemini-helium-medium` → `gemini-helium-high` → `gemini-helium-xhigh` *(tough bounded SWE/QA)* → `gemini-4-neon-high` *(confirmed architectural/concurrency/ambiguity root cause)* → `gemini-4-neon-xhigh` *(Complex Judge or last-resort blocker only)*.
+- **Prefix-Cache-First Prompt Order (`cache_read_tokens` Maximizer):** Assemble every swarm prompt strictly as `_base-policy.md` → `<role>.md` → `shared_static_context` (spec/hard evals/files) → `shard_specific_payload` so parallel `Auditor` and `Coder` shards share an identical byte prefix for Gemini prefix caching. Compact inputs >20k tokens before `gemini-4-neon-xhigh` (`Judge`) to preserve thinking headroom inside Neon's unified 1M context pool.
+- **Native `agy` Token/Thinking/Cache Telemetry:** Capture `duration_seconds`, `num_turns`, `input_tokens`, `output_tokens`, `thinking_tokens`, and `cache_read_tokens` per call to `.gemini-wall/runs/<session-name>/telemetry.jsonl` for deterministic Python (`Decimal`) post-run analysis.
 
 ---
 
@@ -813,7 +815,7 @@ flowchart TD
 
 ---
 
-## 14. Design Checklist (18 / 18 Locked — v1.6 Complete)
+## 14. Design Checklist (19 / 19 Locked — v1.7 Complete)
 
 | # | Decision Topic | Status | Locked Decision |
 | :--- | :--- | :--- | :--- |
@@ -835,3 +837,4 @@ flowchart TD
 | 16 | Anti-delusion & Neon/Helium model-specific policies | **Locked (v1.4)** | Universal Cite-Before-Claim, `ESCALATE > GUESS`, post-edit proof, falsification-first, anti-sunk-cost fresh resets; Neon anti-overengineering, no-hedging & blast-radius calibration; Helium zero-improvisation, `≤3` files/task, post-write read-back & 2-strike anti-loop |
 | 17 | Python & Rust Neon/Helium coding standards | **Locked (v1.5)** | `.agents/rules/python-standards.md` (stdlib-first, strict typing, `Decimal`, narrow exceptions) & `.agents/rules/rust-standards.md` (`clippy -D warnings`, zero-panic, `#![forbid(unsafe_code)]`, zero-copy batched PyO3 FFI, 2-strike borrow-checker escalation to Neon `Senior Coder`) |
 | 18 | Strict No-Hallucination (mechanical + Neon/Helium) | **Locked (v1.6)** | `runner/wall.py::verify_citations` mechanical file:line verification (`HALLUCINATION_VIOLATION`), zero unread-file extrapolation, quote-before-critique (`Auditor`/`Judge`), zero synthetic/projected metrics, zero-memory API/flag lookup, and explicit `UNVERIFIED`/`BLOCKED` abstention |
+| 19 | Neon/Helium prefix-cache layout, 4-step escalation ladder & telemetry | **Locked (v1.7)** | Prefix-cache-first prompt ordering (`_base-policy` → `<role>` → `shared_static_context` → `shard_payload`), 4-step Helium-first escalation ladder (`helium-med → helium-high → helium-xhigh → neon-high → neon-xhigh`), and per-call `agy` token/thinking/cache telemetry logged to `telemetry.jsonl` |
