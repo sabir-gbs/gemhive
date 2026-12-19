@@ -59,7 +59,7 @@ def _scores(val: int, **overrides: int) -> dict[str, int]:
 
 class TestNamingStandard(unittest.TestCase):
     def test_valid_kebab_names(self) -> None:
-        self.assertEqual(validate_kebab_name("gemini-workflow-build", kind="session"), "gemini-workflow-build")
+        self.assertEqual(validate_kebab_name("gemhive-build", kind="session"), "gemhive-build")
         self.assertEqual(validate_kebab_name("auditor-security-auth", kind="subagent"), "auditor-security-auth")
 
     def test_rejects_generic_and_invalid_names(self) -> None:
@@ -176,7 +176,7 @@ class TestPreToolHook(unittest.TestCase):
     def test_denies_read_only_roles_on_write_and_shell(self) -> None:
         for role in ("orchestrator", "auditor", "judge", "triage"):
             res = evaluate_hook(
-                {"toolCall": {"name": "edit_file", "args": {"Path": "gemini-workflow.md"}}},
+                {"toolCall": {"name": "edit_file", "args": {"Path": "gemhive.md"}}},
                 {"GEMINI_WALL_ROLE": role},
             )
             self.assertEqual(res["decision"], "deny")
@@ -257,7 +257,7 @@ class TestDeterministicAuditLoop(unittest.TestCase):
         self.assertEqual(rec.score_before, 72)
         self.assertEqual(rec.score_after, 95)
         self.assertEqual(rec.delta, 23)
-        card = format_scorecard("audit-gemini-workflow-spec", "Complex", [rec], "DONE_EARLY_STOP")
+        card = format_scorecard("audit-gemhive-spec", "Complex", [rec], "DONE_EARLY_STOP")
         self.assertIn("Before 72/100 -> After 95/100 (+23)", card)
         self.assertIn("Early-stopped after Round 1", card)
 
@@ -348,8 +348,8 @@ class TestSwarmRunnerConfigAndQuota(unittest.TestCase):
     def test_checkpoint_save_and_resume_roundtrip(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             state_dir = Path(tmp)
-            payload = {"session_name": "audit-gemini-workflow-spec", "tier": "Complex", "rounds": [{"round_num": 1}]}
-            saved = save_run_checkpoint(state_dir, "audit-gemini-workflow-spec", payload)
+            payload = {"session_name": "audit-gemhive-spec", "tier": "Complex", "rounds": [{"round_num": 1}]}
+            saved = save_run_checkpoint(state_dir, "audit-gemhive-spec", payload)
             loaded = load_run_checkpoint(saved)
             self.assertEqual(loaded, payload)
 
@@ -651,7 +651,7 @@ class TestSwarmRunnerConfigAndQuota(unittest.TestCase):
                     "judge_severity": "HIGH",
                     "assigned_complexity": "Medium",
                     "assigned_role": "content-writer",
-                    "location": "gemini-workflow.md:10",
+                    "location": "gemhive.md:10",
                     "remediation_directive": "Fix gap one",
                     "validated_hard_evals": [{"id": "eval-gap-one", "criterion": "fixed", "verification": "check"}],
                 }
@@ -716,9 +716,9 @@ class TestSwarmRunnerConfigAndQuota(unittest.TestCase):
                             "subagent_name": "content-writer-spec",
                             "assigned_role": "content-writer",
                             "complexity": "Complex",
-                            "owned_paths": ["gemini-workflow.md"],
+                            "owned_paths": ["gemhive.md"],
                             "objective": "Audit spec",
-                            "context_refs": ["gemini-workflow.md"],
+                            "context_refs": ["gemhive.md"],
                             "constraints": [],
                             "hard_evals": [
                                 {
@@ -735,7 +735,7 @@ class TestSwarmRunnerConfigAndQuota(unittest.TestCase):
                         {
                             "subagent_name": "auditor-spec-quality",
                             "lens": "quality",
-                            "scope_paths": ["gemini-workflow.md"],
+                            "scope_paths": ["gemhive.md"],
                             "security_shard": False,
                         }
                     ],
@@ -758,14 +758,14 @@ class TestSwarmRunnerConfigAndQuota(unittest.TestCase):
                 "task_name": "fix-spec",
                 "subagent_name": "content-writer-fix",
                 "status": "COMPLETED",
-                "artifacts": ["gemini-workflow.md"],
+                "artifacts": ["gemhive.md"],
                 "eval_report": [],
                 "summary": "Fixed",
             }
 
         with tempfile.TemporaryDirectory() as tmp:
             ws = Path(tmp)
-            (ws / "gemini-workflow.md").write_text("# Spec\n", encoding="utf-8")
+            (ws / "gemhive.md").write_text("# Spec\n", encoding="utf-8")
             with (
                 patch("runner.swarm_runner.check_live_quota") as mock_q,
                 patch("runner.swarm_runner.rename_live_session", return_value=False),
@@ -792,7 +792,7 @@ class TestSwarmRunnerConfigAndQuota(unittest.TestCase):
                 result = asyncio.run(
                     run_audit_workflow(
                         objective="Audit spec",
-                        target_paths=["gemini-workflow.md"],
+                        target_paths=["gemhive.md"],
                         workspace=ws,
                         config=cfg,
                     )

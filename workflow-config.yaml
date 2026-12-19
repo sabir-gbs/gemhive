@@ -1,5 +1,5 @@
 version: "1.0"
-spec_ref: "gemini-workflow.md"
+spec_ref: "gemhive.md"
 
 runtime:
   cli: "agy"

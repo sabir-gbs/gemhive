@@ -723,7 +723,7 @@ agy -p "$(cat prompts/_base-policy.md && printf '\n\n---\n\n' && cat prompts/<ro
 
 ```yaml
 version: "1.0"
-spec_ref: "gemini-workflow.md"
+spec_ref: "gemhive.md"
 runtime:
   cli: "agy"
   billing_plan: "gemini-4-monthly-subscription"
@@ -820,7 +820,7 @@ To maximize prompt consistency, `--json-schema` enforcement, and maintainable ro
 
 ```text
 gemini-protocol/
-├── gemini-workflow.md                  # Authoritative architecture specification (this document)
+├── gemhive.md                          # Authoritative architecture specification (this document)
 ├── workflow-config.yaml                # Declarative runtime config loaded by the swarm controller
 ├── prompts/
 │   ├── _base-policy.md                 # Shared immutable prefix prepended to ALL 13 roles

@@ -4,7 +4,7 @@ description: >-
   Run the Gemini 4 Multi-Agent Workflow (`agy` CLI, 13 roles, Max-12 swarm,
   Virtual Wall, 10-criteria Before/After audit scoring, higher-quality Judge
   anti-slop finality, and Python-only `numerical-analysis` rule). Use when the
-  user asks to run the gemini-workflow on a task, codebase, or specification.
+  user asks to run gemhive on a task, codebase, or specification.
 ---
 
 # Gemini 4 Multi-Agent Workflow (`agy` CLI)
@@ -14,7 +14,7 @@ the Gemini 4 monthly subscription plan (`agy` CLI) with 100% Virtual Wall
 enforcement.
 
 ## Authoritative Specification & Config
-- Architecture Spec: [gemini-workflow.md](../../../gemini-workflow.md)
+- Architecture Spec: [gemhive.md](../../../gemhive.md)
 - Declarative Config: [workflow-config.yaml](../../../workflow-config.yaml)
 - Swarm Runner: [swarm_runner.py](../../../runner/swarm_runner.py)
 - Pre-Tool Virtual Wall Hook: [hooks.json](../../hooks.json)

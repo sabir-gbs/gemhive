@@ -1107,7 +1107,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Gemini 4 Multi-Agent Workflow (`agy` CLI) Runner")
     parser.add_argument("--workflow", choices=["audit", "build"], default="audit", help="Run audit-only or full build+audit workflow")
     parser.add_argument("--objective", default="Audit and optimize target specification")
-    parser.add_argument("--target", action="append", default=["gemini-workflow.md"])
+    parser.add_argument("--target", action="append", default=["gemhive.md"])
     parser.add_argument("--verify-cmd", action="append", default=[], help="Deterministic build/lint/test command run before Audit (repeatable)")
     parser.add_argument("--use-worktrees", action="store_true", help="Isolate parallel write workers in ephemeral git worktrees")
     parser.add_argument("--workspace", default=str(REPO_ROOT))

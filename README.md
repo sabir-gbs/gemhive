@@ -4,7 +4,7 @@ Most people complain about Gemini 4 and Antigravity that the caching is horrible
 
 Gemhive is a **13-role, Max-12 swarm** multi-agent workflow built for the **Gemini 4 monthly subscription plan** on the Antigravity CLI (`agy`)—no separate API keys or pay-per-token billing. Instead of letting one bloated conversation drift, bust prefix caches, burn weekly Neon quota on routine work, or grade its own mistakes, Gemhive enforces **prefix-cache-first prompt ordering**, **strict complexity routing**, **fresh-context Virtual Wall isolation**, **10-criteria Before/After scoring**, **higher-quality Judge anti-slop finality**, and **deterministic Python-only math**.
 
-In our first live dogfooding run auditing [gemini-workflow.md](./gemini-workflow.md) across 37 isolated `agy -p` calls, Gemhive achieved an **`85.10%` prefix cache hit rate (`21,043,987` cached tokens read)** and drove the specification from **`58/100 → 87/100 → 94/100 → 99/100`** by Round 3.
+In our first live dogfooding run auditing [gemhive.md](./gemhive.md) across 37 isolated `agy -p` calls, Gemhive achieved an **`85.10%` prefix cache hit rate (`21,043,987` cached tokens read)** and drove the specification from **`58/100 → 87/100 → 94/100 → 99/100`** by Round 3.
 
 ---
 
@@ -18,6 +18,7 @@ flowchart TD
     Triage -->|Low| LowWork["Direct Worker\n(Coder / Writer / Computer User / Numerical Analyst)"]
     LowWork --> LowDet{"Deterministic Gate\n(Build / Lint / Tests)"}
     LowDet -->|Pass| LowAudit["9. Single-Round Auditor\n(gemini-helium-high)"]
+    LowDet -->|Fail x2 / Scope Creep| MedOrch
     LowAudit --> Done["Deliver Output +\nBefore/After Scorecard"]
 
     %% Medium Standard Path
@@ -27,50 +28,27 @@ flowchart TD
     MedDet -->|Fail| MedWork
     MedDet -->|Pass| MedAudit["9. Auditor Swarm\n(1-2x neon-medium | <=2 Rounds)"]
     MedAudit --> MedJudge["10. Judge (gemini-4-neon-high)\nAnti-Slop Triage & Final Binding Ruling"]
-    MedJudge -->|Score >= 92 & 0 CRITICAL| Done
+    MedJudge -->|Score >= 92 & 0 CRITICAL, or Empty Work Order| Done
     MedJudge -->|Binding Work Order| MedRem["Signal-Only Remediation Swarm"]
     MedRem --> MedDet
+    MedJudge -->|ESCALATE: CRITICAL Arch/Sec| CompOrch
 
     %% Complex Full-Rigor Path
     Triage -->|Complex / Risk Override| CompOrch["2. Orchestrator\n(gemini-pro-orchestrator-neon)\nMax-12 Swarm / Max-4 Neon"]
     CompOrch --> Recon["3. Recon Swarm\n(3-5x helium-medium)"]
     Recon --> Arch["4. Architect / Planner\n(neon-high/xhigh)\nLocks Interfaces & Disjoint Paths"]
     Arch --> Build["Parallel Build Swarm (Up to 12)\nSenior Coder (Neon) + Leaf Coders (Helium)\n+ QA + Writer + Computer User + Numerical Analyst"]
-    Build --> CompDet{"Deterministic Gate\n(--verify-cmd + EvalLock + Citation Check)"}
+    Build --> CompDet{"Deterministic Gate\n(--verify-cmd + EvalLock + Artifact Check)"}
     CompDet -->|Fail| Build
     CompDet -->|Pass| AuditSwarm["9. Tiered Auditor Swarm (3-6 Shards)\ndocs: helium-high | std: neon-medium\ncritical & security: neon-high"]
     AuditSwarm -->|Direct Unedited SHA-256 Pipe| Judge["10. Judge (gemini-4-neon-xhigh;\nclean delta: neon-high)\nDrops Slop & Issues FINAL_BINDING Order"]
-    Judge -->|Score >= 95 & 0 CRITICAL in R1-R3| Done
-    Judge -->|Score < 95 or CRITICAL > 0, R < 3| Rem["Signal-Only Remediation Swarm\n(Disjoint Waves / Worktrees)"]
+    Judge -->|Score >= 95 & 0 CRITICAL in R1-R3, or Empty Work Order| Done
+    Judge -->|Score < 95 or CRITICAL > 0, R < 3| Rem["Signal-Only Remediation Swarm\n(Disjoint Waves)"]
     Rem --> CompDet
-    Judge -->|Score < 95 After R3| Ext{"Ask User:\nAuthorize up to +3 Rounds?"}
+    Judge -->|Score < 95 or CRITICAL > 0 After R3| Ext{"Ask User:\nAuthorize up to +3 Rounds?"}
     Ext -->|Authorized: R4-R6| Rem
     Ext -->|Accept / Stop| Done
 ```
-
----
-
-## How the Flow Works
-
-Every task runs through a strict, complexity-routed pipeline designed to protect your weekly subscription quota while enforcing production rigor:
-
-1. **Quota Preflight & Adaptive Throttling (`agy usage --json`):** Before spawning agents, Gemhive checks live Gemini 5-hour and weekly quota via deterministic Python (`Decimal`). Healthy (`< 70%`) unlocks the full **Max-12 swarm / Max-4 Neon** ceiling; elevated (`70%–<85%`) throttles to `6 / 2`; high (`85%–<90%`) throttles to `3 / 1`; critical (`>= 90%`) pauses and asks for user authorization.
-2. **Complexity Triage & Risk Overrides:** `Triage` classifies incoming work as **Low**, **Medium**, or **Complex** and assigns a concise purpose-driven `kebab-case` session name (live-updated via `product.v1.ConversationService/UpdateConversation` whenever scope shifts). Tasks touching auth, secrets, crypto, billing, DB migrations, concurrency, or prod infra automatically force **Complex**.
-3. **Analyze-First, Contract-First Planning:** On Medium/Complex build tasks, parallel `Researcher` agents map callers, reusable helpers, and untouched files so builders make the **minimal surgical diff**. On Complex builds, `Architect / Planner` locks interfaces and strictly disjoint `owned_paths` before any code is written.
-4. **Hard-Eval Driven Parallel Execution:** `Orchestrator` never hands off vague prompts. Every worker assignment carries binary, objectively verifiable `hard_evals[]` locked with a SHA-256 `EvalLock`. Parallel write workers run in conflict-free waves (or isolated ephemeral git worktrees via `--use-worktrees`).
-5. **Prefix-Cache-First Prompt Layout:** Every `agy -p` invocation assembles prompts in strict byte-identical prefix order:
-   `prompts/_base-policy.md` → `prompts/<role>.md` → `shared_static_context` → `shard_specific_payload`.
-   Parallel `Auditor` and `Coder` shards reuse the same cached prefix (`95%` cached-input discount on Neon), keeping both TTFT and weekly quota burn low.
-6. **Deterministic Gate Before LLM Thinking:** Build, lint, and test commands (`--verify-cmd`), `EvalLock` hash verification, diff cheat/prompt-injection scanning, and mechanical file:line citation verification (`runner/wall.py::verify_citations`) all run **before** waking Neon Auditors or Judge. Failing builds bounce back without spending Neon quota.
-7. **Tiered Auditor Swarm → Direct Pipe → Higher-Quality Judge:**
-   - Fresh-context, read-only `Auditor` shards inspect deliverables blind (without seeing which model/role authored them), score each of the **10 rubric criteria (`0..10`)**, and attach concrete `remediation_hard_evals[]` to every gap.
-   - Raw, unedited `AuditReport`s flow across a SHA-256 sealed pipe straight to `Judge` (`gemini-4-neon-high` on Medium, `gemini-4-neon-xhigh` on Complex Round 1).
-   - `Judge` deduplicates swarm overlap, classifies every finding into `CRITICAL`, `HIGH`, `MEDIUM`, `LOW` (deferred), or `IGNORE` (auditing slop / hallucinated citations), and issues a **`FINAL_BINDING`** `binding_work_order[]` that `Orchestrator` executes verbatim without debate.
-8. **Bounded Rounds, Deterministic Scoring & Zero Duplicate Audits:**
-   - **Low:** 1 audit round reporting `/100` score.
-   - **Medium:** Up to 2 rounds targeting `>= 92/100` with `0 CRITICAL` (early-stops on target).
-   - **Complex:** Up to 3 rounds targeting **`>= 95/100`** with `0 CRITICAL`. Round `N`'s post-remediation `after_judge` carries straight into Round `N+1` (zero duplicate inter-round audits). If Round 3 finishes below `95/100`, Gemhive checkpoints state and asks the user whether to authorize **up to 3 additional rounds (Rounds 4–6)**.
-   - All `/100` totals, `+Δ` deltas, and telemetry summaries are computed in Python (`decimal.Decimal`)—never mentally by an LLM.
 
 ---
 
@@ -78,21 +56,45 @@ Every task runs through a strict, complexity-routed pipeline designed to protect
 
 Each role runs in an isolated `agy -p` subprocess with exact `--model`, `--mode`, `--sandbox`, `--json-schema`, and `--print-timeout` bounds defined in [workflow-config.yaml](./workflow-config.yaml):
 
-| # | Role | `agy --model` (Low / Med / Complex) | Access Mode | Responsibility |
+| # | Role | Concise Description | Model / Effort (Low / Med / Complex) | Why Chosen for This Role |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | **Triage / Router** | `gemini-helium-low` / `gemini-helium-low` / `gemini-helium-medium` | Read-only (`plan`) | Classifies `Low`/`Medium`/`Complex`, checks risk overrides, sets initial kebab-case session/task names, and authors 1–3 compact evals for Low fast-path. |
-| 2 | **Orchestrator** | *Bypassed* / `gemini-pro-orchestrator-neon` / `gemini-pro-orchestrator-neon` | Read-only (`plan`) | Authors binary `hard_evals[]`, controls up to **12 concurrent subagents** (hard cap 4 Neon), shards Auditors, live-renames entities on scope shift, and executes Judge's `FINAL_BINDING` work orders. Never edits deliverables directly. |
-| 3 | **Researcher / Explorer** | *Bypassed* / `gemini-helium-low` / `gemini-helium-medium` | Read-only (`plan`) | Runs 2–5 parallel read-only recon passes to map call graphs, reusable helpers, and untouched files so Neon never burns quota on raw search and builders make minimal diffs. |
-| 4 | **Architect / Planner** | *Bypassed* / *Opt.* `gemini-4-neon-medium` / `gemini-4-neon-high` (`→ xhigh`) | Read-only (`plan`) | Emits schema-only `ArchitectureContract` JSON locking module interfaces, invariants, and strictly disjoint `owned_paths` before parallel Complex builds start. |
-| 5 | **Coder** | `gemini-helium-low` / `gemini-helium-medium` (`→ high`) / `gemini-helium-high` | Scoped Write (`accept-edits`) | Fast parallel builder for Low/Medium tasks, bounded Complex leaf subtasks (`<= 3` files), and isolated remediations. Escalates on ambiguity or 2 failed strikes (including Rust borrow-checker fights). |
-| 6 | **Senior Coder** | *N/A* / *Esc.* `gemini-4-neon-high` / `gemini-4-neon-high` (`→ xhigh`) | Scoped Write (`accept-edits`) | Owns Complex core logic, concurrency/security paths, Rust crate/lifetime/PyO3 FFI architecture, root-cause debugging, and `CRITICAL`/`HIGH` remediations. |
-| 7 | **Content Writer** | `gemini-helium-low` / `gemini-helium-medium` / `gemini-4-neon-medium` (`→ high`) | Scoped Write (`accept-edits`) | Writes and revises specs, docs, RFCs, changelogs, and copy grounded in verified repo files—strictly banning AI prose slop and ungrounded claims. |
-| 8 | **QA / Test Engineer** | *Det. only* / `gemini-helium-medium` (`→ high`) / `gemini-helium-high` (`→ xhigh`) | Test Write (`accept-edits`) | Converts locked `hard_evals[]` into independent unit, integration, adversarial, and held-out tests under builder-read-only `tests/evals/**` in parallel with builders. |
-| 9 | **Auditor** | `gemini-helium-high` / `gemini-4-neon-medium` / **Tiered Swarm** (`docs`: `helium-high`, `std`: `neon-medium`, `critical`/`security`: `neon-high`) | Read-only (`plan`) | Blind, fresh-context high-recall verifier. Scores 10 criteria (`0..10`), detects gaps/perf/quality/edge-case/slop/cheat defects, writes per-gap `remediation_hard_evals[]`, and flags ~3% Python-to-Rust hot-path bottlenecks. |
-| 10 | **Judge** | *Bypassed* / `gemini-4-neon-high` / `gemini-4-neon-xhigh` *(clean delta: `neon-high`)* | Read-only (`plan`) | **Final binding authority (`FINAL_BINDING`).** Deduplicates Auditor Swarm findings, rejects auditing slop and phantom citations into `ignored_slop[]`, calibrates scores, vets Python-to-Rust proposals, and issues the immutable `binding_work_order[]`. |
-| 11 | **Context Compactor** | *Bypassed* / `gemini-helium-low` / `gemini-helium-low` | Read-only (`plan`) | Threshold-triggered (`>20k` tokens) lossless compressor for oversized logs, diffs, stack traces, and older GUI screenshot frames before Neon calls—protecting Neon's unified 1M input+thinking pool. |
-| 12 | **Computer User** | `gemini-helium-low` / `gemini-helium-medium` (`→ high`) / `gemini-helium-high` + `neon-med/high` recovery | GUI (`auto`) | Executes genuine GUI-only browser/desktop flows and visual E2E checks (3–5 screenshot sliding window, 30-step cap, 2-strike stuck recovery, human gates on CAPTCHAs and irreversible actions). |
-| 13 | **Numerical Analyst** | `gemini-helium-medium` / `gemini-helium-high` / `gemini-4-neon-high` (`→ xhigh`) | Python Sandbox (`accept-edits`) | Enforces the **`numerical-analysis` rule (zero mental math):** writes and runs deterministic Python scripts (`Decimal` for exact math, fixed seeds) with harness-attested stdout quoted verbatim. |
+| 1 | **Triage / Router** | Classifies `Low`/`Medium`/`Complex`, enforces risk overrides, names sessions in `kebab-case`, and writes 1–3 compact evals for Low fast-path. | `gemini-helium-low` / `gemini-helium-low` / `gemini-helium-medium` | Sub-second routing at minimal quota cost; classification needs fast schema output, never Neon thinking tokens. |
+| 2 | **Orchestrator** | Authors binary `hard_evals[]`, coordinates up to **12 concurrent subagents** (max 4 Neon), shards Auditors, and executes Judge's `FINAL_BINDING` work orders without editing deliverables directly. | *Bypassed* / `gemini-pro-orchestrator-neon` / `gemini-pro-orchestrator-neon` | Purpose-built Gemini 4 orchestration model tuned for multi-agent planning, strict JSON handoffs, and dependency wave scheduling. |
+| 3 | **Researcher / Explorer** | Runs 2–5 parallel read-only recon passes to map callers, reusable helpers, and untouched files before edits begin. | *Bypassed* / `gemini-helium-low` / `gemini-helium-medium` | High-throughput parallel file reading at half the token burn of Neon, keeping Neon quota reserved for architecture, auditing, and judging. |
+| 4 | **Architect / Planner** | Emits schema-only `ArchitectureContract` JSON locking module interfaces, invariants, and strictly disjoint `owned_paths` before parallel Complex builds. | *Bypassed* / *Opt.* `gemini-4-neon-medium` / `gemini-4-neon-high` (`→ xhigh`) | Cross-cutting system boundaries and concurrency invariants require Neon's deep reasoning upfront to prevent conflicting parallel diffs. |
+| 5 | **Coder** | Fast parallel builder for Low/Medium tasks, bounded Complex leaf subtasks (`<= 3` files), and isolated remediations. | `gemini-helium-low` (`→ med`) / `gemini-helium-medium` (`→ high`) / `gemini-helium-high` | Helium delivers fast, high-throughput code generation on well-scoped specs with hard evals; escalates to Senior Coder after 2 failed strikes (including Rust borrow-checker fights). |
+| 6 | **Senior Coder** | Owns Complex core logic, concurrency/security paths, Rust crate/lifetime/PyO3 FFI architecture, root-cause debugging, and `CRITICAL`/`HIGH` remediations. | *N/A* / *Esc.* `gemini-4-neon-high` / `gemini-4-neon-high` (`→ xhigh`) | Hard multi-file state machines, security fixes, and Rust lifetime/FFI proofs require Neon High/XHigh reasoning depth that Helium drops under pressure. |
+| 7 | **Content Writer** | Writes and revises specs, docs, RFCs, changelogs, and copy grounded in verified repo files with zero AI prose slop. | `gemini-helium-low` / `gemini-helium-medium` / `gemini-4-neon-medium` (`→ high`) | Helium handles routine docs and targeted rewrites cheaply and quickly; Neon steps in on Complex technical specs requiring tight cross-file precision. |
+| 8 | **QA / Test Engineer** | Converts locked `hard_evals[]` into independent unit, integration, adversarial, and held-out tests under builder-read-only `tests/evals/**`. | *Det. only* / `gemini-helium-medium` (`→ high`) / `gemini-helium-high` (`→ xhigh`) | Helium High/XHigh generates thorough adversarial test cases in parallel with builders without consuming Neon's 4-slot concurrency cap. |
+| 9 | **Auditor** | Blind, fresh-context high-recall verifier scoring 10 criteria (`0..10`), authoring per-gap `remediation_hard_evals[]`, and flagging ~3% Python-to-Rust hot paths. | `gemini-helium-high` / `gemini-4-neon-medium` / **Tiered Swarm** (`docs`: `helium-high`, `std`: `neon-medium`, `critical`/`security`: `neon-high`) | Tiered sizing matches recall to risk: Helium High audits Low/docs cheaply, Neon Medium covers standard shards, and Neon High catches subtle security/logic gaps while staying below Judge. |
+| 10 | **Judge** | **Final binding authority (`FINAL_BINDING`).** Deduplicates Auditor Swarm overlap, rejects auditing slop and phantom citations into `ignored_slop[]`, calibrates scores, and issues immutable work orders. | *Bypassed* / `gemini-4-neon-high` / `gemini-4-neon-xhigh` *(clean delta: `neon-high`)* | Strictly outranks every Auditor tier so false positives and auditing slop are filtered with higher reasoning fidelity; steps down to Neon High on clean Delta Re-Audits to save quota. |
+| 11 | **Context Compactor** | Threshold-triggered (`>20k` tokens) lossless compressor for oversized logs, diffs, stack traces, and older GUI frames before Neon calls. | *Bypassed* / `gemini-helium-low` / `gemini-helium-low` | Ultrafast, cheap mechanical compression protects Neon's unified 1M input+thinking pool and prevents prompt-bloat cache misses. |
+| 12 | **Computer User** | Executes genuine GUI-only browser/desktop flows and visual E2E checks (3–5 screenshot sliding window, 30-step cap, human gates on CAPTCHAs/irreversible actions). | `gemini-helium-low` / `gemini-helium-medium` (`→ high`) / `gemini-helium-high` + `neon-med/high` recovery | Helium keeps multi-step UI navigation loops fast and low-latency, while Neon recovery intervenes only on 2-strike stuck states. |
+| 13 | **Numerical Analyst** | Enforces the **`numerical-analysis` rule (zero mental math):** writes and runs deterministic Python scripts (`Decimal` for exact math, fixed seeds) with harness-attested stdout. | `gemini-helium-medium` / `gemini-helium-high` (`→ neon-xhigh`) / `gemini-4-neon-high` (`→ xhigh`) | Helium Medium/High writes clean deterministic Python scripts fast for standard calculations; Neon High/XHigh handles complex statistical, financial, or modeling derivations. |
+
+---
+
+## How the Flow Works
+
+Every task runs through a strict, complexity-routed pipeline designed to protect your weekly subscription quota while enforcing production rigor:
+
+1. **Quota Preflight & Adaptive Throttling (`agy usage --json`):** Before spawning agents, Gemhive checks live Gemini 5-hour and weekly quota via deterministic Python (`Decimal`). Healthy (`< 70%`) allows the full **Max-12 swarm / Max-4 Neon** ceiling; elevated (`70%–<85%`) throttles to `6 / 2`; high (`85%–<90%`) throttles to `3 / 1`; critical (`>= 90%`) pauses and asks for user authorization.
+2. **Complexity Triage & Risk Overrides:** `Triage` classifies incoming work as **Low**, **Medium**, or **Complex** and assigns a concise purpose-driven `kebab-case` session name (live-updated via `product.v1.ConversationService/UpdateConversation` whenever scope shifts). Tasks touching auth, secrets, crypto, billing, DB migrations, concurrency, or prod infra automatically force **Complex**.
+3. **Analyze-First, Contract-First Planning:** On Medium/Complex build tasks, parallel `Researcher` agents map callers, reusable helpers, and untouched files so builders make the **minimal surgical diff**. On Complex builds, `Architect / Planner` locks interfaces and strictly disjoint `owned_paths` before any code is written.
+4. **Hard-Eval Driven Parallel Execution:** `Orchestrator` never hands off vague prompts. Every worker assignment carries binary, objectively verifiable `hard_evals[]`, locked with a SHA-256 `EvalLock` on Medium/Complex builds and remediation waves (excluding Low builds). Parallel write workers run in conflict-free waves; `--use-worktrees` isolates parallel Medium/Complex `--workflow build` workers only in ephemeral detached git worktrees.
+5. **Prefix-Cache-First Prompt Layout:** Every `agy -p` invocation assembles prompts in strict byte-identical prefix order:
+   `prompts/_base-policy.md` → `prompts/<role>.md` → `shared_static_context` → `shard_specific_payload`.
+   Parallel `Auditor` and `Coder` shards reuse the same cached prefix (under the illustrative relative cost-model assumption in [gemhive.md](./gemhive.md#L55): thinking/output `5×` uncached input and `100×` cached input), keeping both TTFT and weekly quota burn low.
+6. **Deterministic Gate Before LLM Thinking:** Build, lint, and test commands (`--verify-cmd`), `EvalLock` hash verification and diff cheat scanning (Medium/Complex builds and remediation waves; non-worktree builds for diff scan), and `WorkerDelivery` artifact path verification run **before** waking Neon Auditors. Failing builds bounce back without spending Neon quota. After Auditors return, `runner/wall.py::verify_citations` mechanically verifies `AuditReport` `path:line` citations before Judge triage, flagging violations onto the sealed pipe.
+7. **Tiered Auditor Swarm → Direct Pipe → Higher-Quality Judge:**
+   - Fresh-context, read-only `Auditor` shards inspect deliverables blind (without seeing which model/role authored them), score each of the **10 rubric criteria (`0..10`)**, and attach concrete `remediation_hard_evals[]` to every gap.
+   - Raw, unedited `AuditReport`s flow across a SHA-256 sealed pipe straight to `Judge` (`gemini-4-neon-high` on Medium; `gemini-4-neon-xhigh` on Complex Round 1 and any `CRITICAL`/cheat round, stepping down to `delta_clean_model` `gemini-4-neon-high` on clean Delta Re-Audits).
+   - `Judge` deduplicates swarm overlap, classifies every finding into `CRITICAL`, `HIGH`, `MEDIUM`, `LOW` (deferred), or `IGNORE` (auditing slop / hallucinated citations), and issues a **`FINAL_BINDING`** `binding_work_order[]` that `Orchestrator` executes verbatim without debate.
+8. **Bounded Rounds, Deterministic Scoring & Zero Duplicate Audits:**
+   - **Low:** 1 audit round reporting `/100` score.
+   - **Medium:** Up to 2 rounds targeting `>= 92/100` with `0 CRITICAL` (early-stops on target or empty `binding_work_order`).
+   - **Complex:** Up to 3 rounds targeting **`>= 95/100`** with `0 CRITICAL` (early-stops on target or empty `binding_work_order`). Round `N`'s post-remediation `after_judge` carries straight into Round `N+1` (zero duplicate inter-round audits). If Round 3 finishes below `95/100` or with `CRITICAL > 0`, Gemhive checkpoints state and asks the user whether to authorize **up to 3 additional rounds (Rounds 4–6)**.
+   - All `/100` totals, `+Δ` deltas, and telemetry summaries are computed in Python (`decimal.Decimal`)—never mentally by an LLM.
 
 ---
 
@@ -113,10 +115,9 @@ Each role runs in an isolated `agy -p` subprocess with exact `--model`, `--mode`
 ```bash
 git clone https://github.com/sabir-gbs/gemhive.git
 cd gemhive
-chmod +x bin/gemhive bin/gemini-workflow
+chmod +x bin/gemhive
 mkdir -p ~/.local/bin ~/.gemini/config/skills
 ln -sfn "$(pwd)/bin/gemhive" ~/.local/bin/gemhive
-ln -sfn "$(pwd)/bin/gemini-workflow" ~/.local/bin/gemini-workflow
 ln -sfn "$(pwd)/.agents/skills/gemini-protocol" ~/.gemini/config/skills/gemini-protocol
 ```
 
@@ -132,7 +133,7 @@ gemhive --dry-run
 gemhive \
   --workflow audit \
   --objective "Audit and optimize target specification" \
-  --target gemini-workflow.md \
+  --target gemhive.md \
   --verify-cmd "python3 -m unittest discover -s tests"
 
 # Full end-to-end build + deterministic test gate + isolated git worktrees + audit/judge loop
@@ -150,10 +151,10 @@ gemhive \
 gemhive \
   --resume .gemini-wall/runs/<session-name>/state.json \
   --extra-rounds 3 \
-  --target gemini-workflow.md
+  --target gemhive.md
 
 # Aggregate cross-run KPIs, slop rates, and cache-hit telemetry (zero LLM calls)
 python3 -m runner.retrospective
 ```
 
-Full architecture specification: [gemini-workflow.md](./gemini-workflow.md)
+Full architecture specification: [gemhive.md](./gemhive.md)
