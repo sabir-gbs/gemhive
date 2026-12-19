@@ -6,6 +6,8 @@
 
 Most people complain about Gemini 4 and Antigravity that the caching is horrible. This is why I created Gemhive to maximize the productivity of Gemini 4 Neon and Gemini 4 Helium with variety of specific roles.
 
+Run in your terminal (or paste into Antigravity):
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/sabir-gbs/gemhive/main/install.sh | bash
 ```
