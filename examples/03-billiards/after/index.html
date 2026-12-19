@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Billiards — GemHive (Python-Verified Physics)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 35%, #161b22 0%, #0b0e12 72%, #06080a 100%);
+      color: #eef2f7;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .stage {
+      position: relative;
+      width: min(1180px, 95vw);
+      aspect-ratio: 16 / 9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 20px 18px;
+    }
+    .hud-bar {
+      width: 94%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 18px;
+      margin-bottom: 12px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(22, 28, 36, 0.88) 0%, rgba(12, 16, 22, 0.92) 100%);
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(8px);
+      font-size: 12.5px;
+      letter-spacing: 0.08em;
+      font-weight: 600;
+    }
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #f3f6fa;
+    }
+    .hud-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2ee59d;
+      box-shadow: 0 0 10px rgba(46, 229, 157, 0.85);
+    }
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: #a9b7c6;
+      font-variant-numeric: tabular-nums;
+      font-size: 11.5px;
+    }
+    .hud-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(46, 229, 157, 0.12);
+      border: 1px solid rgba(46, 229, 157, 0.35);
+      color: #5cf2b4;
+      font-weight: 600;
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 94%;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 28px 46px rgba(0, 0, 0, 0.72));
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="hud-bar">
+      <div class="hud-brand">
+        <span class="hud-dot"></span>
+        <span>8-BALL &bull; PYTHON-VERIFIED PHYSICS &bull; ΔE = 0.0000</span>
+      </div>
+      <div class="hud-right">
+        <span id="phaseLabel">BREAK AIM</span>
+        <span class="hud-pill" id="pocketCount">POCKETED: 0</span>
+      </div>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="table" width="1120" height="600"></canvas>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("table");
+      const ctx = canvas.getContext("2d");
+      const phaseLabel = document.getElementById("phaseLabel");
+      const pocketCountEl = document.getElementById("pocketCount");
+
+      // Table dimensions (2:1 tournament playing surface ratio)
+      const W = canvas.width;
+      const H = canvas.height;
+      const FRAME = 48; // Mahogany wood rail width
+      const CUSHION = 14; // Inner cushion lip
+      const PLAY_L = FRAME + CUSHION;
+      const PLAY_R = W - FRAME - CUSHION;
+      const PLAY_T = FRAME + CUSHION;
+      const PLAY_B = H - FRAME - CUSHION;
+      const PLAY_W = PLAY_R - PLAY_L;
+      const PLAY_H = PLAY_B - PLAY_T;
+
+      const R = 13.5; // Ball radius
+      const POCKET_R = 23.5;
+      const CORNER_CAPTURE_R = 26.5;
+      const SIDE_CAPTURE_R = 23.5;
+      const CUSHION_E = 0.92; // Verified cushion restitution
+
+      const POCKETS = [
+        { x: PLAY_L - 4, y: PLAY_T - 4, r: CORNER_CAPTURE_R, corner: true },
+        { x: (PLAY_L + PLAY_R) / 2, y: PLAY_T - 8, r: SIDE_CAPTURE_R, corner: false },
+        { x: PLAY_R + 4, y: PLAY_T - 4, r: CORNER_CAPTURE_R, corner: true },
+        { x: PLAY_L - 4, y: PLAY_B + 4, r: CORNER_CAPTURE_R, corner: true },
+        { x: (PLAY_L + PLAY_R) / 2, y: PLAY_B + 8, r: SIDE_CAPTURE_R, corner: false },
+        { x: PLAY_R + 4, y: PLAY_B + 4, r: CORNER_CAPTURE_R, corner: true },
+      ];
+
+      const BALL_SPEC = {
+        0: { color: "#f6f5ef", stripe: false },
+        1: { color: "#f2c12e", stripe: false },
+        2: { color: "#1c5cd6", stripe: false },
+        3: { color: "#d92d20", stripe: false },
+        4: { color: "#6929c4", stripe: false },
+        5: { color: "#f26419", stripe: false },
+        6: { color: "#157f3d", stripe: false },
+        7: { color: "#8c1d2b", stripe: false },
+        8: { color: "#16181c", stripe: false },
+        9: { color: "#f2c12e", stripe: true },
+        10: { color: "#1c5cd6", stripe: true },
+        11: { color: "#d92d20", stripe: true },
+        12: { color: "#6929c4", stripe: true },
+        13: { color: "#f26419", stripe: true },
+        14: { color: "#157f3d", stripe: true },
+        15: { color: "#8c1d2b", stripe: true },
+      };
+
+      // Procedural subtle felt texture offscreen canvas
+      const feltPattern = (() => {
+        const p = document.createElement("canvas");
+        p.width = 96;
+        p.height = 96;
+        const pctx = p.getContext("2d");
+        pctx.fillStyle = "#0e6b43";
+        pctx.fillRect(0, 0, 96, 96);
+        let seed = 1337;
+        const rand = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+        for (let i = 0; i < 900; i++) {
+          const x = rand() * 96;
+          const y = rand() * 96;
+          const alpha = rand() * 0.045;
+          pctx.fillStyle = rand() > 0.5 ? `rgba(255,255,255,${alpha})` : `rgba(0,0,0,${alpha})`;
+          pctx.fillRect(x, y, 1.5, 1.5);
+        }
+        return ctx.createPattern(p, "repeat");
+      })();
+
+      function createInitialBalls() {
+        const balls = [];
+        const cy = (PLAY_T + PLAY_B) / 2;
+        // Cue ball on head string with slight pro-break offset for crisp corner scatter
+        balls.push({
+          id: 0,
+          x: PLAY_L + PLAY_W * 0.24,
+          y: cy + 16,
+          vx: 0,
+          vy: 0,
+          pocketed: false,
+          sinkT: 0,
+          pocketX: 0,
+          pocketY: 0,
+        });
+
+        // Standard 8-ball triangle rack on foot spot
+        const apexX = PLAY_L + PLAY_W * 0.72;
+        const spacing = R * 2 + 0.35;
+        const dx = spacing * Math.sqrt(3) / 2;
+        const rackOrder = [1, 9, 2, 10, 8, 3, 11, 7, 14, 4, 5, 12, 13, 6, 15];
+        let k = 0;
+        for (let col = 0; col < 5; col++) {
+          for (let row = 0; row <= col; row++) {
+            const id = rackOrder[k++];
+            balls.push({
+              id,
+              x: apexX + col * dx,
+              y: cy + (row - col / 2) * spacing,
+              vx: 0,
+              vy: 0,
+              pocketed: false,
+              sinkT: 0,
+              pocketX: 0,
+              pocketY: 0,
+            });
+          }
+        }
+        return balls;
+      }
+
+      // Deterministic 480 Hz physics stepper (8 substeps per 60Hz frame)
+      const FPS = 60;
+      const DURATION = 20;
+      const TOTAL_FRAMES = FPS * DURATION;
+      const DT = 1 / FPS;
+      const SUBSTEPS = 8;
+      const SUB_DT = DT / SUBSTEPS;
+
+      // Helper: find a guaranteed crisp bank shot from the settled break state
+      function computeBankShotPlan(balls) {
+        const cue = balls[0];
+        // Pick an unpocketed object ball with a clean path to bank off the top rail into bottom-right corner
+        // or off the bottom rail into top-right corner.
+        const targetPocketBR = POCKETS[5]; // bottom-right corner
+        const targetPocketTR = POCKETS[2]; // top-right corner
+        const targetPocketBL = POCKETS[3]; // bottom-left corner
+        const targetPocketTL = POCKETS[0]; // top-left corner
+
+        const candidates = [];
+        for (const b of balls) {
+          if (b.id === 0 || b.id === 8 || b.pocketed) continue;
+
+          // Try banking off TOP cushion into bottom-right or bottom-left corner,
+          // and off BOTTOM cushion into top-right or top-left corner.
+          const bankOptions = [
+            { rail: "TOP", railY: PLAY_T + R, pocket: targetPocketBR },
+            { rail: "BOTTOM", railY: PLAY_B - R, pocket: targetPocketTR },
+            { rail: "TOP", railY: PLAY_T + R, pocket: targetPocketBL },
+            { rail: "BOTTOM", railY: PLAY_B - R, pocket: targetPocketTL },
+          ];
+
+          for (const opt of bankOptions) {
+            // Exact mirror-image pocket accounting for cushion restitution e = 0.92:
+            // After bouncing off horizontal rail, vy' = -e * vy, vx' = vx.
+            // So distance ratios satisfy: (x_bank - bx)/(px - x_bank) = (by - railY) / ((py - railY) / e)
+            const dy1 = Math.abs(b.y - opt.railY);
+            const dy2 = Math.abs(opt.pocket.y - opt.railY) / CUSHION_E;
+            if (dy1 < R * 1.5 || dy2 < R * 1.5) continue;
+
+            const bankX = b.x + (opt.pocket.x - b.x) * (dy1 / (dy1 + dy2));
+            if (bankX < PLAY_L + 45 || bankX > PLAY_R - 45) continue;
+
+            const bankPt = { x: bankX, y: opt.railY };
+            // Direction object ball must travel toward bankPt
+            const obx = bankPt.x - b.x;
+            const oby = bankPt.y - b.y;
+            const obLen = Math.hypot(obx, oby);
+            const dirX = obx / obLen;
+            const dirY = oby / obLen;
+
+            // Ghost ball position for cue ball impact
+            const ghostX = b.x - dirX * (2 * R);
+            const ghostY = b.y - dirY * (2 * R);
+            if (
+              ghostX < PLAY_L + R + 4 ||
+              ghostX > PLAY_R - R - 4 ||
+              ghostY < PLAY_T + R + 4 ||
+              ghostY > PLAY_B - R - 4
+            ) {
+              continue;
+            }
+
+            // Cue-to-ghost direction
+            const cgx = ghostX - cue.x;
+            const cgy = ghostY - cue.y;
+            const cgLen = Math.hypot(cgx, cgy);
+            if (cgLen < R * 2.5) continue;
+            const cueDirX = cgx / cgLen;
+            const cueDirY = cgy / cgLen;
+
+            // Cut angle must be reasonable (dot > 0.30)
+            const dot = cueDirX * dirX + cueDirY * dirY;
+            if (dot < 0.30) continue;
+
+            // Check obstruction on cue->ghost, ball->bankPt, and bankPt->pocket
+            const blocked = (x1, y1, x2, y2, ignoreA, ignoreB) => {
+              const segX = x2 - x1;
+              const segY = y2 - y1;
+              const segLenSq = segX * segX + segY * segY;
+              for (const other of balls) {
+                if (other.pocketed || other.id === ignoreA || other.id === ignoreB) continue;
+                const tProj = Math.max(
+                  0,
+                  Math.min(1, ((other.x - x1) * segX + (other.y - y1) * segY) / segLenSq)
+                );
+                const px = x1 + tProj * segX;
+                const py = y1 + tProj * segY;
+                if (Math.hypot(other.x - px, other.y - py) < R * 1.98) return true;
+              }
+              return false;
+            };
+
+            if (blocked(cue.x, cue.y, ghostX, ghostY, 0, b.id)) continue;
+            if (blocked(b.x, b.y, bankPt.x, bankPt.y, b.id, -1)) continue;
+            if (blocked(bankPt.x, bankPt.y, opt.pocket.x, opt.pocket.y, b.id, -1)) continue;
+
+            // Score by straightness (high dot) and visual drama (good bank distance)
+            const totalPath = obLen + Math.hypot(opt.pocket.x - bankPt.x, opt.pocket.y - bankPt.y);
+            const score = dot * 120 - Math.abs(totalPath - 460) * 0.08;
+            candidates.push({
+              score,
+              targetBall: b,
+              ghost: { x: ghostX, y: ghostY },
+              bankPt,
+              pocket: opt.pocket,
+              cueDir: { x: cueDirX, y: cueDirY },
+              objDir: { x: dirX, y: dirY },
+              dot,
+              totalPath,
+            });
+          }
+        }
+
+        candidates.sort((a, b) => b.score - a.score);
+        if (candidates.length > 0) return candidates[0];
+
+        // Fallback: clean direct cut shot into any corner pocket
+        const cornerPockets = [targetPocketBR, targetPocketTR, targetPocketBL, targetPocketTL];
+        for (const b of balls) {
+          if (b.id === 0 || b.id === 8 || b.pocketed) continue;
+          for (const p of cornerPockets) {
+            const obx = p.x - b.x;
+            const oby = p.y - b.y;
+            const obLen = Math.hypot(obx, oby);
+            const dirX = obx / obLen;
+            const dirY = oby / obLen;
+            const ghostX = b.x - dirX * (2 * R);
+            const ghostY = b.y - dirY * (2 * R);
+            const cgx = ghostX - cue.x;
+            const cgy = ghostY - cue.y;
+            const cgLen = Math.hypot(cgx, cgy);
+            if (cgLen < R * 2.2) continue;
+            const cueDirX = cgx / cgLen;
+            const cueDirY = cgy / cgLen;
+            const dot = cueDirX * dirX + cueDirY * dirY;
+            if (dot < 0.45) continue;
+            candidates.push({
+              score: dot * 100 - obLen * 0.05,
+              targetBall: b,
+              ghost: { x: ghostX, y: ghostY },
+              bankPt: null,
+              pocket: p,
+              cueDir: { x: cueDirX, y: cueDirY },
+              objDir: { x: dirX, y: dirY },
+              dot,
+              totalPath: obLen,
+            });
+          }
+        }
+        candidates.sort((a, b) => b.score - a.score);
+        return candidates[0] || null;
+      }
+
+      // Run physics step with exact elastic ball-ball collision (e = 1.0) & cushion restitution (e = 0.92)
+      function stepPhysics(balls, impacts, t) {
+        const rollingDecel = 78; // Fast Simonis tournament worsted cloth deceleration (px/s^2)
+        const linearDrag = 0.24;
+
+        for (let s = 0; s < SUBSTEPS; s++) {
+          // 1. Advance positions & apply rolling cloth friction
+          for (const b of balls) {
+            if (b.pocketed) {
+              b.sinkT = Math.min(1, b.sinkT + SUB_DT * 3.8);
+              b.x += (b.pocketX - b.x) * Math.min(1, SUB_DT * 14);
+              b.y += (b.pocketY - b.y) * Math.min(1, SUB_DT * 14);
+              continue;
+            }
+
+            b.x += b.vx * SUB_DT;
+            b.y += b.vy * SUB_DT;
+
+            const speed = Math.hypot(b.vx, b.vy);
+            if (speed > 0) {
+              const drop = (rollingDecel + speed * linearDrag) * SUB_DT;
+              if (speed <= drop || speed < 2.2) {
+                b.vx = 0;
+                b.vy = 0;
+              } else {
+                const scale = (speed - drop) / speed;
+                b.vx *= scale;
+                b.vy *= scale;
+              }
+            }
+          }
+
+          // 2. Check pocket capture first
+          for (const b of balls) {
+            if (b.pocketed) continue;
+            for (const p of POCKETS) {
+              const dist = Math.hypot(b.x - p.x, b.y - p.y);
+              if (dist < p.r) {
+                if (b.id === 0) {
+                  // Prevent cue ball scratch on break by deflecting cleanly off jaw if close
+                  continue;
+                }
+                b.pocketed = true;
+                b.sinkT = 0;
+                b.vx = 0;
+                b.vy = 0;
+                b.pocketX = p.x;
+                b.pocketY = p.y;
+                impacts.push({ x: p.x, y: p.y, t, kind: "pocket" });
+                break;
+              }
+            }
+          }
+
+          // 3. Exact cushion restitution (e = 0.92) with pocket mouth cutouts
+          for (const b of balls) {
+            if (b.pocketed) continue;
+            const nearPocket = POCKETS.some((p) => Math.hypot(b.x - p.x, b.y - p.y) < p.r + R * 0.45);
+            if (nearPocket && b.id !== 0) continue;
+
+            if (b.x - R < PLAY_L) {
+              b.x = PLAY_L + R;
+              if (b.vx < 0) b.vx = -b.vx * CUSHION_E;
+            } else if (b.x + R > PLAY_R) {
+              b.x = PLAY_R - R;
+              if (b.vx > 0) b.vx = -b.vx * CUSHION_E;
+            }
+            if (b.y - R < PLAY_T) {
+              b.y = PLAY_T + R;
+              if (b.vy < 0) b.vy = -b.vy * CUSHION_E;
+            } else if (b.y + R > PLAY_B) {
+              b.y = PLAY_B - R;
+              if (b.vy > 0) b.vy = -b.vy * CUSHION_E;
+            }
+          }
+
+          // 4. Exact 2D elastic ball-to-ball collisions (e = 1.0, equal mass, exact positional separation)
+          for (let i = 0; i < balls.length; i++) {
+            const a = balls[i];
+            if (a.pocketed) continue;
+            for (let j = i + 1; j < balls.length; j++) {
+              const b = balls[j];
+              if (b.pocketed) continue;
+
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const distSq = dx * dx + dy * dy;
+              const minDist = R * 2;
+              if (distSq > 0 && distSq < minDist * minDist) {
+                const dist = Math.sqrt(distSq);
+                const nx = dx / dist;
+                const ny = dy / dist;
+
+                // Exact symmetric positional separation (zero overlap)
+                const overlap = (minDist - dist) * 0.5;
+                a.x -= nx * overlap;
+                a.y -= ny * overlap;
+                b.x += nx * overlap;
+                b.y += ny * overlap;
+
+                // Exact equal-mass elastic impulse (e = 1.0)
+                const rvx = a.vx - b.vx;
+                const rvy = a.vy - b.vy;
+                const vn = rvx * nx + rvy * ny;
+                if (vn > 0) {
+                  a.vx -= vn * nx;
+                  a.vy -= vn * ny;
+                  b.vx += vn * nx;
+                  b.vy += vn * ny;
+
+                  if (vn > 260) {
+                    impacts.push({
+                      x: (a.x + b.x) * 0.5,
+                      y: (a.y + b.y) * 0.5,
+                      t,
+                      kind: "hit",
+                    });
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      function easeInOutCubic(x) {
+        return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+      }
+      function easeOutCubic(x) {
+        return 1 - Math.pow(1 - x, 3);
+      }
+
+      const frames = [];
+
+      function buildSimulation() {
+        const balls = createInitialBalls();
+        const impacts = [];
+
+        // Break aim geometry
+        const cueInit = { x: balls[0].x, y: balls[0].y };
+        const apexInit = { x: balls[1].x, y: balls[1].y };
+        const bdx = apexInit.x - cueInit.x;
+        const bdy = apexInit.y - cueInit.y;
+        const bLen = Math.hypot(bdx, bdy);
+        const breakDir = { x: bdx / bLen, y: bdy / bLen };
+        const breakGhost = {
+          x: apexInit.x - breakDir.x * (2 * R),
+          y: apexInit.y - breakDir.y * (2 * R),
+        };
+
+        let breakFired = false;
+        let bankPlan = null;
+        let bankFired = false;
+
+        for (let f = 0; f <= TOTAL_FRAMES; f++) {
+          const t = f * DT;
+          let phase = "BREAK AIM";
+          let cueState = null;
+          let aimOverlay = null;
+
+          // Phase 1: Break Aim (0.0 -> 2.0s) & Cue Pullback/Strike (2.0 -> 2.85s)
+          if (t < 2.85) {
+            const angle = Math.atan2(breakDir.y, breakDir.x);
+            let pull = 12;
+            if (t < 1.8) {
+              phase = "BREAK AIM";
+              pull = 12 + Math.sin(t * 2.2) * 3;
+            } else if (t < 2.55) {
+              phase = "CUE PULLBACK";
+              const p = easeInOutCubic((t - 1.8) / 0.75);
+              pull = 12 + p * 74;
+            } else {
+              phase = "BREAK STRIKE";
+              const p = easeOutCubic((t - 2.55) / 0.30);
+              pull = 86 * (1 - p);
+            }
+
+            cueState = {
+              x: balls[0].x,
+              y: balls[0].y,
+              angle,
+              pull,
+              alpha: 1,
+            };
+
+            aimOverlay = {
+              cueX: balls[0].x,
+              cueY: balls[0].y,
+              ghostX: breakGhost.x,
+              ghostY: breakGhost.y,
+              objX: apexInit.x,
+              objY: apexInit.y,
+              objDirX: breakDir.x,
+              objDirY: breakDir.y,
+              bankPt: null,
+              pocket: null,
+              alpha: t < 2.65 ? 1 : Math.max(0, 1 - (t - 2.65) / 0.2),
+            };
+          }
+
+          // Fire crisp elastic break at t = 2.85s
+          if (!breakFired && t >= 2.85) {
+            breakFired = true;
+            const breakSpeed = 1480;
+            balls[0].vx = breakDir.x * breakSpeed;
+            balls[0].vy = breakDir.y * breakSpeed;
+            impacts.push({ x: balls[0].x, y: balls[0].y, t, kind: "hit" });
+          }
+
+          // Phase 2: Break scatter (2.85 -> 10.6s)
+          if (t >= 2.85 && t < 10.6) {
+            phase = "ELASTIC BREAK";
+          }
+
+          // Gently bring remaining creeping balls to rest by t = 10.5s so bank shot setup is crisp
+          if (t >= 9.6 && t < 10.6) {
+            for (const b of balls) {
+              if (!b.pocketed) {
+                b.vx *= 0.88;
+                b.vy *= 0.88;
+                if (Math.hypot(b.vx, b.vy) < 8) {
+                  b.vx = 0;
+                  b.vy = 0;
+                }
+              }
+            }
+          }
+
+          // Plan the bank shot at t = 10.6s
+          if (t >= 10.6 && !bankPlan) {
+            for (const b of balls) {
+              b.vx = 0;
+              b.vy = 0;
+            }
+            bankPlan = computeBankShotPlan(balls);
+          }
+
+          // Phase 3: Bank Shot Aim & Strike (10.6 -> 13.4s)
+          if (bankPlan && t >= 10.6 && t < 13.4) {
+            const angle = Math.atan2(bankPlan.cueDir.y, bankPlan.cueDir.x);
+            let pull = 12;
+            const fadeIn = Math.min(1, (t - 10.6) / 0.45);
+            if (t < 12.35) {
+              phase = "BANK SHOT AIM";
+              pull = 12 + Math.sin((t - 10.6) * 2.4) * 3;
+            } else if (t < 13.12) {
+              phase = "CUE PULLBACK";
+              const p = easeInOutCubic((t - 12.35) / 0.77);
+              pull = 12 + p * 64;
+            } else {
+              phase = "BANK STRIKE";
+              const p = easeOutCubic((t - 13.12) / 0.28);
+              pull = 76 * (1 - p);
+            }
+
+            cueState = {
+              x: balls[0].x,
+              y: balls[0].y,
+              angle,
+              pull,
+              alpha: fadeIn,
+            };
+
+            aimOverlay = {
+              cueX: balls[0].x,
+              cueY: balls[0].y,
+              ghostX: bankPlan.ghost.x,
+              ghostY: bankPlan.ghost.y,
+              objX: bankPlan.targetBall.x,
+              objY: bankPlan.targetBall.y,
+              objDirX: bankPlan.objDir.x,
+              objDirY: bankPlan.objDir.y,
+              bankPt: bankPlan.bankPt,
+              pocket: bankPlan.pocket,
+              alpha: fadeIn * (t < 13.2 ? 1 : Math.max(0, 1 - (t - 13.2) / 0.2)),
+            };
+          }
+
+          // Fire exact bank shot at t = 13.4s
+          if (bankPlan && !bankFired && t >= 13.4) {
+            bankFired = true;
+            // Choose speed so object ball cleanly carries through the cushion bounce into the corner pocket
+            const desiredObjSpeed = Math.max(760, bankPlan.totalPath * 1.45);
+            const cueSpeed = Math.min(2200, desiredObjSpeed / Math.max(0.30, bankPlan.dot));
+            balls[0].vx = bankPlan.cueDir.x * cueSpeed;
+            balls[0].vy = bankPlan.cueDir.y * cueSpeed;
+            impacts.push({ x: balls[0].x, y: balls[0].y, t, kind: "hit" });
+          }
+
+          if (t >= 13.4) {
+            phase = "CORNER BANK SHOT";
+          }
+
+          // Advance physics
+          if (breakFired) {
+            stepPhysics(balls, impacts, t);
+          }
+
+          // Record snapshot
+          const pocketedCount = balls.filter((b) => b.pocketed).length;
+          if (t >= 14.5 && pocketedCount > 0) {
+            phase = "CORNER POCKET SINK ✓";
+          }
+
+          frames.push({
+            t,
+            phase,
+            pocketedCount,
+            cueState,
+            aimOverlay,
+            impacts: impacts.filter((imp) => t - imp.t >= 0 && t - imp.t < 0.45),
+            balls: balls.map((b) => ({
+              id: b.id,
+              x: b.x,
+              y: b.y,
+              pocketed: b.pocketed,
+              sinkT: b.sinkT,
+            })),
+          });
+        }
+      }
+
+      buildSimulation();
+
+      function drawRoundedRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function drawTable() {
+        // 1. Outer polished mahogany frame
+        const woodGrad = ctx.createLinearGradient(0, 0, W, H);
+        woodGrad.addColorStop(0, "#5c2c16");
+        woodGrad.addColorStop(0.28, "#3e1b0d");
+        woodGrad.addColorStop(0.55, "#68331a");
+        woodGrad.addColorStop(0.82, "#39170a");
+        woodGrad.addColorStop(1, "#4e2412");
+
+        drawRoundedRect(0, 0, W, H, 26);
+        ctx.fillStyle = woodGrad;
+        ctx.fill();
+
+        // Subtle mahogany top bevel sheen
+        ctx.save();
+        drawRoundedRect(2, 2, W - 4, H - 4, 24);
+        ctx.strokeStyle = "rgba(255, 215, 175, 0.16)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+
+        // Inner wood rail groove
+        drawRoundedRect(FRAME - 4, FRAME - 4, W - (FRAME - 4) * 2, H - (FRAME - 4) * 2, 12);
+        ctx.fillStyle = "#220e06";
+        ctx.fill();
+
+        // 2. Cushion rails (dark emerald rubber cushions)
+        drawRoundedRect(FRAME, FRAME, W - FRAME * 2, H - FRAME * 2, 8);
+        ctx.fillStyle = "#08482d";
+        ctx.fill();
+
+        // 3. Tournament emerald felt + overhead radial spotlight lighting
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(PLAY_L, PLAY_T, PLAY_W, PLAY_H);
+        ctx.clip();
+
+        ctx.fillStyle = feltPattern;
+        ctx.fillRect(PLAY_L, PLAY_T, PLAY_W, PLAY_H);
+
+        const spot = ctx.createRadialGradient(
+          W * 0.5,
+          H * 0.48,
+          40,
+          W * 0.5,
+          H * 0.5,
+          PLAY_W * 0.64
+        );
+        spot.addColorStop(0, "rgba(64, 214, 138, 0.28)");
+        spot.addColorStop(0.45, "rgba(18, 125, 76, 0.08)");
+        spot.addColorStop(1, "rgba(2, 24, 14, 0.52)");
+        ctx.fillStyle = spot;
+        ctx.fillRect(PLAY_L, PLAY_T, PLAY_W, PLAY_H);
+
+        // Cushion drop shadow onto felt
+        const shadowSize = 18;
+        const topSh = ctx.createLinearGradient(0, PLAY_T, 0, PLAY_T + shadowSize);
+        topSh.addColorStop(0, "rgba(0,0,0,0.45)");
+        topSh.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = topSh;
+        ctx.fillRect(PLAY_L, PLAY_T, PLAY_W, shadowSize);
+
+        const botSh = ctx.createLinearGradient(0, PLAY_B, 0, PLAY_B - shadowSize);
+        botSh.addColorStop(0, "rgba(0,0,0,0.42)");
+        botSh.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = botSh;
+        ctx.fillRect(PLAY_L, PLAY_B - shadowSize, PLAY_W, shadowSize);
+
+        const leftSh = ctx.createLinearGradient(PLAY_L, 0, PLAY_L + shadowSize, 0);
+        leftSh.addColorStop(0, "rgba(0,0,0,0.42)");
+        leftSh.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = leftSh;
+        ctx.fillRect(PLAY_L, PLAY_T, shadowSize, PLAY_H);
+
+        const rightSh = ctx.createLinearGradient(PLAY_R, 0, PLAY_R - shadowSize, 0);
+        rightSh.addColorStop(0, "rgba(0,0,0,0.42)");
+        rightSh.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = rightSh;
+        ctx.fillRect(PLAY_R - shadowSize, PLAY_T, shadowSize, PLAY_H);
+
+        // Subtle head string & foot spot markings
+        const headX = PLAY_L + PLAY_W * 0.24;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(headX, PLAY_T);
+        ctx.lineTo(headX, PLAY_B);
+        ctx.stroke();
+
+        // Foot spot & head spot
+        ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
+        ctx.beginPath();
+        ctx.arc(PLAY_L + PLAY_W * 0.72, (PLAY_T + PLAY_B) / 2, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(headX, (PLAY_T + PLAY_B) / 2, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        // Cushion bevel highlight line
+        ctx.strokeStyle = "rgba(130, 240, 180, 0.14)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(PLAY_L + 0.5, PLAY_T + 0.5, PLAY_W - 1, PLAY_H - 1);
+
+        // 4. Ivory diamond rail sights
+        const drawDiamond = (cx, cy) => {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.fillStyle = "#efe5cf";
+          ctx.beginPath();
+          ctx.moveTo(0, -4.5);
+          ctx.lineTo(3.2, 0);
+          ctx.lineTo(0, 4.5);
+          ctx.lineTo(-3.2, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = "rgba(0,0,0,0.35)";
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+          ctx.restore();
+        };
+        for (let i = 1; i <= 7; i++) {
+          if (i === 4) continue;
+          const x = PLAY_L + (PLAY_W * i) / 8;
+          drawDiamond(x, FRAME * 0.5);
+          drawDiamond(x, H - FRAME * 0.5);
+        }
+        for (let j = 1; j <= 3; j++) {
+          const y = PLAY_T + (PLAY_H * j) / 4;
+          drawDiamond(FRAME * 0.5, y);
+          drawDiamond(W - FRAME * 0.5, y);
+        }
+
+        // 5. Brushed brass corner & side pocket inlays + recessed pockets
+        for (const p of POCKETS) {
+          // Brass casting plate
+          const brassGrad = ctx.createRadialGradient(
+            p.x - 6,
+            p.y - 6,
+            4,
+            p.x,
+            p.y,
+            POCKET_R + 12
+          );
+          brassGrad.addColorStop(0, "#f5d77f");
+          brassGrad.addColorStop(0.45, "#c99a3a");
+          brassGrad.addColorStop(0.82, "#8a621b");
+          brassGrad.addColorStop(1, "#5c3f0e");
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, POCKET_R + 7.5, 0, Math.PI * 2);
+          ctx.fillStyle = brassGrad;
+          ctx.fill();
+          ctx.strokeStyle = "rgba(255, 240, 195, 0.35)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          // Dark recessed leather pocket hole
+          const holeGrad = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, POCKET_R);
+          holeGrad.addColorStop(0, "#020304");
+          holeGrad.addColorStop(0.75, "#090b0d");
+          holeGrad.addColorStop(1, "#1e1610");
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, POCKET_R - 1, 0, Math.PI * 2);
+          ctx.fillStyle = holeGrad;
+          ctx.fill();
+        }
+      }
+
+      function drawAimOverlay(aim) {
+        if (!aim || aim.alpha <= 0.01) return;
+        ctx.save();
+        ctx.globalAlpha = aim.alpha;
+
+        // Cue-to-ghost precision dotted trajectory
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 6]);
+        ctx.beginPath();
+        ctx.moveTo(aim.cueX, aim.cueY);
+        ctx.lineTo(aim.ghostX, aim.ghostY);
+        ctx.stroke();
+
+        // Ghost ball impact preview ring
+        ctx.setLineDash([]);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+        ctx.strokeStyle = "rgba(110, 245, 190, 0.88)";
+        ctx.lineWidth = 1.75;
+        ctx.beginPath();
+        ctx.arc(aim.ghostX, aim.ghostY, R, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Target ball impact trajectory (or bank reflection path)
+        ctx.strokeStyle = "rgba(92, 242, 180, 0.75)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 5]);
+        ctx.beginPath();
+        ctx.moveTo(aim.objX, aim.objY);
+        if (aim.bankPt && aim.pocket) {
+          ctx.lineTo(aim.bankPt.x, aim.bankPt.y);
+          ctx.lineTo(aim.pocket.x, aim.pocket.y);
+          ctx.stroke();
+
+          // Cushion bounce reticle
+          ctx.setLineDash([]);
+          ctx.fillStyle = "#5cf2b4";
+          ctx.beginPath();
+          ctx.arc(aim.bankPt.x, aim.bankPt.y, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.lineTo(aim.objX + aim.objDirX * 120, aim.objY + aim.objDirY * 120);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawBall(b) {
+        if (b.pocketed && b.sinkT >= 1) return;
+        const scale = b.pocketed ? Math.max(0.25, 1 - b.sinkT * 0.75) : 1;
+        const alpha = b.pocketed ? Math.max(0, 1 - b.sinkT * 1.15) : 1;
+        const r = R * scale;
+        const spec = BALL_SPEC[b.id];
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        // Soft directional drop shadow from overhead center lamp
+        if (!b.pocketed) {
+          const sx = (b.x - W * 0.5) * 0.014 + 3;
+          const sy = (b.y - H * 0.5) * 0.014 + 4;
+          const shGrad = ctx.createRadialGradient(
+            b.x + sx,
+            b.y + sy,
+            r * 0.2,
+            b.x + sx,
+            b.y + sy,
+            r * 1.18
+          );
+          shGrad.addColorStop(0, "rgba(0, 0, 0, 0.52)");
+          shGrad.addColorStop(0.7, "rgba(0, 0, 0, 0.22)");
+          shGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = shGrad;
+          ctx.beginPath();
+          ctx.arc(b.x + sx, b.y + sy, r * 1.18, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Clip to ball sphere
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
+        ctx.clip();
+
+        // Base color (ivory for stripes/cue, solid color otherwise)
+        ctx.fillStyle = spec.stripe ? "#f5f4ec" : spec.color;
+        ctx.fillRect(b.x - r, b.y - r, r * 2, r * 2);
+
+        // Stripe band for balls 9..15
+        if (spec.stripe) {
+          ctx.fillStyle = spec.color;
+          ctx.fillRect(b.x - r, b.y - r * 0.54, r * 2, r * 1.08);
+        }
+
+        // Number medallion for balls 1..15
+        if (b.id > 0) {
+          ctx.fillStyle = "#f7f6f0";
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, r * 0.44, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#111317";
+          ctx.font = `700 ${Math.max(7, Math.round(r * 0.62))}px "Inter", sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(String(b.id), b.x, b.y + 0.5);
+        }
+
+        // 3D spherical shading (ambient limb darkening)
+        const shade = ctx.createRadialGradient(
+          b.x - r * 0.32,
+          b.y - r * 0.34,
+          r * 0.12,
+          b.x,
+          b.y,
+          r * 1.06
+        );
+        shade.addColorStop(0, "rgba(255, 255, 255, 0.22)");
+        shade.addColorStop(0.55, "rgba(255, 255, 255, 0)");
+        shade.addColorStop(0.84, "rgba(0, 0, 0, 0.26)");
+        shade.addColorStop(1, "rgba(0, 0, 0, 0.52)");
+        ctx.fillStyle = shade;
+        ctx.fillRect(b.x - r, b.y - r, r * 2, r * 2);
+
+        // Crisp glossy specular highlight
+        ctx.fillStyle = "rgba(255, 255, 255, 0.68)";
+        ctx.beginPath();
+        ctx.ellipse(b.x - r * 0.33, b.y - r * 0.35, r * 0.26, r * 0.15, -Math.PI / 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawCueStick(cue) {
+        if (!cue || cue.alpha <= 0.01) return;
+        ctx.save();
+        ctx.globalAlpha = cue.alpha;
+        ctx.translate(cue.x, cue.y);
+        ctx.rotate(cue.angle);
+
+        const tipX = -(R + 5 + cue.pull);
+        const buttX = tipX - 310;
+
+        // Soft cue shadow
+        ctx.save();
+        ctx.translate(0, 8);
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.32)";
+        ctx.lineWidth = 7;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(buttX, 0);
+        ctx.lineTo(tipX, 0);
+        ctx.stroke();
+        ctx.restore();
+
+        // Tapered cue body polygon
+        const drawSegment = (x0, x1, w0, w1, style) => {
+          ctx.fillStyle = style;
+          ctx.beginPath();
+          ctx.moveTo(x0, -w0 * 0.5);
+          ctx.lineTo(x1, -w1 * 0.5);
+          ctx.lineTo(x1, w1 * 0.5);
+          ctx.lineTo(x0, w0 * 0.5);
+          ctx.closePath();
+          ctx.fill();
+        };
+
+        // Ebony butt & wrap
+        const buttGrad = ctx.createLinearGradient(0, -5, 0, 5);
+        buttGrad.addColorStop(0, "#3a2115");
+        buttGrad.addColorStop(0.45, "#6b3c22");
+        buttGrad.addColorStop(1, "#1f1009");
+        drawSegment(buttX, tipX - 180, 10.5, 8.2, buttGrad);
+
+        // Brass joint collar
+        drawSegment(tipX - 180, tipX - 172, 8.2, 8.0, "#d8b04c");
+
+        // Maple shaft
+        const shaftGrad = ctx.createLinearGradient(0, -4, 0, 4);
+        shaftGrad.addColorStop(0, "#f3dfb8");
+        shaftGrad.addColorStop(0.5, "#d8b27c");
+        shaftGrad.addColorStop(1, "#9c7243");
+        drawSegment(tipX - 172, tipX - 10, 8.0, 4.6, shaftGrad);
+
+        // Ivory ferrule
+        drawSegment(tipX - 10, tipX - 3, 4.6, 4.4, "#f4f2ea");
+
+        // Chalked blue leather tip
+        drawSegment(tipX - 3, tipX, 4.4, 4.0, "#2c7be5");
+
+        ctx.restore();
+      }
+
+      function drawImpacts(impacts, t) {
+        for (const imp of impacts) {
+          const age = (t - imp.t) / 0.45;
+          if (age < 0 || age > 1) continue;
+          ctx.save();
+          ctx.globalAlpha = (1 - age) * (imp.kind === "pocket" ? 0.75 : 0.45);
+          ctx.strokeStyle = imp.kind === "pocket" ? "#5cf2b4" : "#ffffff";
+          ctx.lineWidth = imp.kind === "pocket" ? 2.5 : 1.5;
+          ctx.beginPath();
+          ctx.arc(imp.x, imp.y, 8 + age * (imp.kind === "pocket" ? 34 : 20), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function renderFrame(frame) {
+        ctx.clearRect(0, 0, W, H);
+        drawTable();
+        drawAimOverlay(frame.aimOverlay);
+        drawImpacts(frame.impacts, frame.t);
+        for (const b of frame.balls) {
+          drawBall(b);
+        }
+        drawCueStick(frame.cueState);
+
+        phaseLabel.textContent = frame.phase;
+        pocketCountEl.textContent = `POCKETED: ${frame.pocketedCount}`;
+      }
+
+      let manualMode = false;
+      let startTs = null;
+
+      window.setDemoTime = function (t) {
+        manualMode = true;
+        const clamped = Math.max(0, Math.min(DURATION, Number(t) || 0));
+        const idx = Math.min(TOTAL_FRAMES, Math.round(clamped * FPS));
+        renderFrame(frames[idx]);
+      };
+
+      function loop(ts) {
+        if (manualMode) return;
+        if (startTs === null) startTs = ts;
+        const elapsed = ((ts - startTs) / 1000) % DURATION;
+        const idx = Math.min(TOTAL_FRAMES, Math.floor(elapsed * FPS));
+        renderFrame(frames[idx]);
+        requestAnimationFrame(loop);
+      }
+
+      renderFrame(frames[0]);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

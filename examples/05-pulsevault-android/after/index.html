@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PulseVault Android — WITH GemHive (Flagship Build)</title>
+<style>
+  :root {
+    --bg: #05080d;
+    --card-bg: rgba(12, 18, 28, 0.86);
+    --card-border: rgba(56, 189, 248, 0.18);
+    --cyan: #22d3ee;
+    --emerald: #10b981;
+    --emerald-bright: #34d399;
+    --amber: #f59e0b;
+    --text: #eef6ff;
+    --muted: #8ca0b8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 50% 48%, rgba(16, 185, 129, 0.14), transparent 46%),
+      radial-gradient(circle at 50% 35%, rgba(34, 211, 238, 0.11), transparent 56%),
+      radial-gradient(circle at 15% 20%, rgba(59, 130, 246, 0.08), transparent 45%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .stage {
+    width: 100%;
+    max-width: 1380px;
+    height: 100%;
+    max-height: 840px;
+    display: grid;
+    grid-template-columns: 320px 400px 320px;
+    align-items: center;
+    justify-content: center;
+    gap: 36px;
+    padding: 24px;
+  }
+
+  /* Flanking Architecture Telemetry Cards */
+  .side-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .gem-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: rgba(16, 185, 129, 0.13);
+    border: 1px solid rgba(52, 211, 153, 0.42);
+    color: var(--emerald-bright);
+    width: fit-content;
+    box-shadow: 0 0 20px rgba(16, 185, 129, 0.15);
+  }
+
+  .dot-ok {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--emerald-bright);
+    box-shadow: 0 0 10px var(--emerald-bright);
+  }
+
+  .arch-card {
+    background: linear-gradient(180deg, rgba(14, 22, 34, 0.9), rgba(9, 14, 22, 0.94));
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 16px 18px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(12px);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .arch-card.highlight {
+    border-color: rgba(52, 211, 153, 0.5);
+    box-shadow: 0 0 28px rgba(16, 185, 129, 0.16), 0 16px 36px rgba(0, 0, 0, 0.45);
+  }
+
+  .arch-kicker {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .arch-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 10px;
+  }
+
+  .kv {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    padding: 5.5px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+    color: var(--muted);
+  }
+  .kv:last-child { border-bottom: none; }
+  .kv strong { color: #e2f1ff; font-weight: 600; }
+  .kv strong.ok { color: var(--emerald-bright); }
+  .kv strong.cyan { color: var(--cyan); }
+
+  /* Dark Titanium Pixel-Style Phone Frame */
+  .phone-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .studio-halo {
+    position: absolute;
+    width: 390px;
+    height: 750px;
+    border-radius: 54px;
+    background: radial-gradient(circle at 50% 45%, rgba(34, 211, 238, 0.22), rgba(16, 185, 129, 0.12) 45%, transparent 72%);
+    filter: blur(28px);
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .pixel-frame {
+    width: 368px;
+    height: 754px;
+    border-radius: 48px;
+    padding: 10px;
+    background: linear-gradient(145deg, #434a54 0%, #1d2128 28%, #2e343d 60%, #14171d 100%);
+    box-shadow:
+      0 34px 80px rgba(0, 0, 0, 0.85),
+      0 0 0 1px rgba(255, 255, 255, 0.14),
+      inset 0 0 0 2px #0b0e13;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* Side hardware buttons */
+  .btn-power {
+    position: absolute;
+    right: -3px;
+    top: 168px;
+    width: 3px;
+    height: 52px;
+    border-radius: 0 3px 3px 0;
+    background: linear-gradient(180deg, #5c6673, #272d35);
+  }
+  .btn-vol {
+    position: absolute;
+    right: -3px;
+    top: 238px;
+    width: 3px;
+    height: 86px;
+    border-radius: 0 3px 3px 0;
+    background: linear-gradient(180deg, #5c6673, #272d35);
+  }
+
+  .oled {
+    width: 100%;
+    height: 100%;
+    border-radius: 38px;
+    background: linear-gradient(180deg, #0b111a 0%, #070b12 100%);
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Dynamic Android Status Bar */
+  .status-bar {
+    height: 34px;
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: #dbe7f5;
+    position: relative;
+    z-index: 10;
+    flex-shrink: 0;
+  }
+  .punch-hole {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: #020305;
+    box-shadow: inset 0 0 2px rgba(255, 255, 255, 0.2);
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .status-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+  }
+  .batt {
+    width: 20px;
+    height: 10px;
+    border: 1.4px solid #cbd5e1;
+    border-radius: 3px;
+    padding: 1.5px;
+    display: inline-flex;
+    align-items: center;
+    position: relative;
+  }
+  .batt::after {
+    content: "";
+    position: absolute;
+    right: -3px;
+    width: 2px;
+    height: 4px;
+    border-radius: 0 1px 1px 0;
+    background: #cbd5e1;
+  }
+  .batt-fill {
+    width: 86%;
+    height: 100%;
+    background: var(--emerald-bright);
+    border-radius: 1px;
+  }
+
+  /* Material 3 Compose App Content */
+  .app-content {
+    flex: 1;
+    padding: 6px 15px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    position: relative;
+  }
+
+  /* App Header + Keystore Shield */
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .brand-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(34, 211, 238, 0.22));
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.2);
+  }
+  .brand-title {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #fff;
+    line-height: 1.1;
+  }
+  .brand-sub {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+  }
+
+  .shield-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--emerald-bright);
+    font-family: var(--mono);
+  }
+
+  /* Material 3 Card Surface */
+  .m3-card {
+    background: linear-gradient(180deg, rgba(20, 29, 43, 0.92), rgba(13, 19, 30, 0.96));
+    border: 1px solid rgba(148, 163, 184, 0.13);
+    border-radius: 20px;
+    padding: 12px 14px;
+    position: relative;
+  }
+
+  /* ECG Heart-Rate Card */
+  .ecg-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .bpm-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .bpm-num {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+  .bpm-unit {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--emerald-bright);
+    letter-spacing: 0.06em;
+  }
+  .zone-chip {
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(34, 211, 238, 0.14);
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    color: var(--cyan);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-weight: 700;
+  }
+
+  #ecgCanvas {
+    width: 100%;
+    height: 116px;
+    display: block;
+    border-radius: 12px;
+    background: rgba(5, 10, 17, 0.72);
+    border: 1px solid rgba(52, 211, 153, 0.14);
+  }
+
+  .ecg-foot {
+    margin-top: 7px;
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .ecg-foot span strong { color: var(--emerald-bright); }
+
+  /* GPS Route + Kalman Map Card */
+  .map-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .map-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #e2eeff;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .kalman-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(30, 41, 59, 0.7);
+    color: #94a3b8;
+    transition: all 0.25s ease;
+  }
+  .kalman-toggle.active {
+    background: rgba(34, 211, 238, 0.16);
+    border-color: rgba(34, 211, 238, 0.6);
+    color: var(--cyan);
+    box-shadow: 0 0 14px rgba(34, 211, 238, 0.25);
+  }
+  .toggle-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #64748b;
+  }
+  .kalman-toggle.active .toggle-dot {
+    background: var(--cyan);
+    box-shadow: 0 0 8px var(--cyan);
+  }
+
+  #gpsCanvas {
+    width: 100%;
+    height: 204px;
+    display: block;
+    border-radius: 14px;
+    background: #060b14;
+    border: 1px solid rgba(56, 189, 248, 0.15);
+  }
+
+  .map-legend {
+    margin-top: 7px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 9.8px;
+    color: var(--muted);
+  }
+  .legend-items {
+    display: flex;
+    gap: 10px;
+  }
+  .leg-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+
+  /* Bottom Telemetry Pills (Room DB v3 + Rust NDK Hot-Path) */
+  .pills-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: auto;
+  }
+
+  .sys-pill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    border-radius: 14px;
+    background: rgba(15, 23, 36, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    font-family: var(--mono);
+    font-size: 10.2px;
+    transition: all 0.3s ease;
+  }
+  .sys-pill.synced {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(52, 211, 153, 0.55);
+    box-shadow: 0 0 18px rgba(16, 185, 129, 0.2);
+  }
+  .sys-pill.ndk {
+    background: rgba(14, 28, 42, 0.92);
+    border-color: rgba(34, 211, 238, 0.35);
+  }
+
+  .pill-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #e2f1ff;
+    font-weight: 600;
+  }
+  .pill-right {
+    color: var(--cyan);
+    font-weight: 700;
+  }
+  .sys-pill.synced .pill-right {
+    color: var(--emerald-bright);
+  }
+
+  /* Biometric StrongBox Unlock Overlay (t = 0..2.8s) */
+  .bio-overlay {
+    position: absolute;
+    inset: 34px 0 0 0;
+    background: radial-gradient(circle at 50% 44%, rgba(12, 24, 38, 0.96), rgba(5, 9, 15, 0.98));
+    backdrop-filter: blur(14px);
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 24px;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .bio-ring {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    border: 2px solid rgba(34, 211, 238, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-shadow: 0 0 36px rgba(34, 211, 238, 0.2);
+  }
+  .bio-ring-progress {
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    border-top-color: var(--cyan);
+    border-right-color: var(--emerald-bright);
+  }
+  .bio-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: -0.01em;
+  }
+  .bio-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--cyan);
+  }
+  .bio-chip {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(52, 211, 153, 0.4);
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--emerald-bright);
+  }
+
+  .gesture-bar {
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .gesture-bar span {
+    width: 114px;
+    height: 4px;
+    border-radius: 4px;
+    background: rgba(226, 238, 255, 0.32);
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <!-- Left Architecture Cards -->
+    <div class="side-col">
+      <div class="gem-badge"><span class="dot-ok"></span> GemHive Flagship Build</div>
+
+      <div class="arch-card" id="cardSecurity">
+        <div class="arch-kicker"><span>Hardware Security</span><span>STRONGBOX</span></div>
+        <div class="arch-title">Android Keystore AES-256 Vault</div>
+        <div class="kv"><span>Cipher</span><strong class="ok">AES-256-GCM</strong></div>
+        <div class="kv"><span>Key Backing</span><strong class="cyan">TEE / StrongBox</strong></div>
+        <div class="kv"><span>Biometric Gate</span><strong class="ok" id="sideBioState">UNLOCKING...</strong></div>
+        <div class="kv"><span>Hardcoded Secrets</span><strong class="ok">0 FOUND</strong></div>
+      </div>
+
+      <div class="arch-card" id="cardRoom">
+        <div class="arch-kicker"><span>Offline Persistence</span><span>ROOM v3</span></div>
+        <div class="arch-title">Encrypted Room DB &amp; Sync</div>
+        <div class="kv"><span>Schema Migration</span><strong class="ok">v2 → v3 VERIFIED</strong></div>
+        <div class="kv"><span>Storage Engine</span><strong class="cyan">SQLCipher WAL</strong></div>
+        <div class="kv"><span>Offline Buffer</span><strong id="sideRows">1,248 frames</strong></div>
+        <div class="kv"><span>Vault Snapshot</span><strong class="ok" id="sideSyncState">QUEUED</strong></div>
+      </div>
+    </div>
+
+    <!-- Center Dark Titanium Pixel Phone -->
+    <div class="phone-stage">
+      <div class="studio-halo"></div>
+      <div class="pixel-frame">
+        <div class="btn-power"></div>
+        <div class="btn-vol"></div>
+        <div class="oled">
+          <div class="status-bar">
+            <span>9:41</span>
+            <div class="punch-hole"></div>
+            <div class="status-right">
+              <span>5G</span>
+              <div class="batt"><div class="batt-fill"></div></div>
+            </div>
+          </div>
+
+          <div class="app-content">
+            <!-- Header + AES-256 Keystore Shield -->
+            <div class="app-header">
+              <div class="brand-group">
+                <div class="brand-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="brand-title">PulseVault</div>
+                  <div class="brand-sub">Encrypted Biometric Telemetry</div>
+                </div>
+              </div>
+              <div class="shield-pill">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.6">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <path d="M9 12l2 2 4-4"/>
+                </svg>
+                AES-256 VAULT
+              </div>
+            </div>
+
+            <!-- Live 60fps ECG / Heart-Rate Card -->
+            <div class="m3-card">
+              <div class="ecg-top">
+                <div class="bpm-wrap">
+                  <span class="bpm-num" id="bpmValue">148</span>
+                  <span class="bpm-unit">BPM</span>
+                </div>
+                <span class="zone-chip">148 BPM • ZONE 4</span>
+              </div>
+              <canvas id="ecgCanvas" width="620" height="232"></canvas>
+              <div class="ecg-foot">
+                <span>ECG Lead II • <strong>60 FPS</strong></span>
+                <span>HR RMSE: <strong id="hrRmseText">0.69 BPM (-72.2%)</strong></span>
+              </div>
+            </div>
+
+            <!-- Animated GPS Route Map + Kalman Filter Toggle -->
+            <div class="m3-card">
+              <div class="map-top">
+                <div class="map-label">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.3">
+                    <polygon points="3 11 22 2 13 21 11 13 3 11"/>
+                  </svg>
+                  GPS Route Trace
+                </div>
+                <div class="kalman-toggle" id="kalmanToggle">
+                  <span class="toggle-dot"></span>
+                  <span id="kalmanLabel">KALMAN: STANDBY</span>
+                </div>
+              </div>
+              <canvas id="gpsCanvas" width="620" height="408"></canvas>
+              <div class="map-legend">
+                <div class="legend-items">
+                  <span><i class="leg-dot" style="background:#f59e0b;"></i>Raw GPS</span>
+                  <span><i class="leg-dot" style="background:#22d3ee;"></i>Kalman Path</span>
+                </div>
+                <span id="gpsErrPill" style="color:#f59e0b;font-weight:700;">RMSE ±70.95m</span>
+              </div>
+            </div>
+
+            <!-- Offline Room DB v3 & Rust NDK Hot-Path Telemetry Pills -->
+            <div class="pills-stack">
+              <div class="sys-pill" id="roomPill">
+                <div class="pill-left">
+                  <span class="dot-ok"></span>
+                  <span id="roomPillTitle">Room DB v3 • Offline-First</span>
+                </div>
+                <span class="pill-right" id="roomPillBadge">BUFFERING</span>
+              </div>
+
+              <div class="sys-pill ndk">
+                <div class="pill-left">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.3">
+                    <polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                  </svg>
+                  <span>Rust NDK Hot-Path Telemetry</span>
+                </div>
+                <span class="pill-right">0.4ms frame budget</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Biometric StrongBox Unlock Overlay -->
+          <div class="bio-overlay" id="bioOverlay">
+            <div class="bio-ring" id="bioRing">
+              <div class="bio-ring-progress" id="bioSpinner"></div>
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.8" stroke-linecap="round">
+                <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>
+                <path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>
+                <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>
+                <path d="M2 12a10 10 0 0 1 18-6"/>
+                <path d="M2 16h.01"/>
+                <path d="M21.8 16c.2-2 .131-5.354 0-6"/>
+                <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>
+                <path d="M8.65 22c.21-.66.45-1.32.57-2"/>
+                <path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>
+              </svg>
+            </div>
+            <div class="bio-title" id="bioTitle">Biometric Vault Unlock</div>
+            <div class="bio-sub" id="bioSub">Verifying Android Keystore AES-256-GCM...</div>
+            <div class="bio-chip" id="bioChip">StrongBox Hardware TEE</div>
+          </div>
+
+          <div class="gesture-bar"><span></span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Architecture Cards -->
+    <div class="side-col">
+      <div class="arch-card" id="cardKalman">
+        <div class="arch-kicker"><span>Signal Processing</span><span>RUST NDK JNI</span></div>
+        <div class="arch-title">2D GPS + 1D HR Kalman Filter</div>
+        <div class="kv"><span>Raw GPS RMSE</span><strong>70.95 m</strong></div>
+        <div class="kv"><span>Kalman GPS RMSE</span><strong class="ok" id="sideGpsRmse">22.33 m (-68.5%)</strong></div>
+        <div class="kv"><span>HR Noise Reduction</span><strong class="ok">-72.2% (0.69 BPM)</strong></div>
+        <div class="kv"><span>NDK Bridge</span><strong class="cyan">kalman_jni.rs</strong></div>
+      </div>
+
+      <div class="arch-card">
+        <div class="arch-kicker"><span>Jetpack Compose</span><span>MATERIAL 3</span></div>
+        <div class="arch-title">60 FPS Render Pipeline</div>
+        <div class="kv"><span>Frame Rate</span><strong class="ok">60.0 FPS LOCKED</strong></div>
+        <div class="kv"><span>Telemetry Budget</span><strong class="cyan">0.4 ms / frame</strong></div>
+        <div class="kv"><span>Dropped Frames</span><strong class="ok">0 / 1,200</strong></div>
+        <div class="kv"><span>Gradle Sync</span><strong class="ok">PASS (0 warnings)</strong></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  const ecgCanvas = document.getElementById("ecgCanvas");
+  const ecgCtx = ecgCanvas.getContext("2d");
+  const gpsCanvas = document.getElementById("gpsCanvas");
+  const gpsCtx = gpsCanvas.getContext("2d");
+
+  const bioOverlay = document.getElementById("bioOverlay");
+  const bioSpinner = document.getElementById("bioSpinner");
+  const bioTitle = document.getElementById("bioTitle");
+  const bioSub = document.getElementById("bioSub");
+  const bioChip = document.getElementById("bioChip");
+
+  const bpmValue = document.getElementById("bpmValue");
+  const kalmanToggle = document.getElementById("kalmanToggle");
+  const kalmanLabel = document.getElementById("kalmanLabel");
+  const gpsErrPill = document.getElementById("gpsErrPill");
+
+  const roomPill = document.getElementById("roomPill");
+  const roomPillTitle = document.getElementById("roomPillTitle");
+  const roomPillBadge = document.getElementById("roomPillBadge");
+
+  const sideBioState = document.getElementById("sideBioState");
+  const sideSyncState = document.getElementById("sideSyncState");
+  const sideRows = document.getElementById("sideRows");
+  const cardSecurity = document.getElementById("cardSecurity");
+  const cardKalman = document.getElementById("cardKalman");
+  const cardRoom = document.getElementById("cardRoom");
+
+  let externalDriven = false;
+  let rafId = null;
+  let startTs = null;
+
+  // Deterministic pseudo-random for noisy GPS scatter dots
+  function hash(n) {
+    const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+    return x - Math.floor(x);
+  }
+
+  // Precompute an athletic smooth loop route + deterministic noisy GPS samples
+  const ROUTE_N = 140;
+  const smoothPts = [];
+  const noisyPts = [];
+  for (let i = 0; i < ROUTE_N; i++) {
+    const u = (i / (ROUTE_N - 1)) * Math.PI * 1.85;
+    // Scenic figure-loop inside 620x408 canvas
+    const cx = 310 + 185 * Math.cos(u - 2.4) + 38 * Math.sin(u * 2.1);
+    const cy = 204 + 126 * Math.sin(u - 2.4) + 26 * Math.cos(u * 3.0);
+    smoothPts.push({ x: cx, y: cy });
+
+    const nx = cx + (hash(i * 5.3 + 1.1) - 0.5) * 44;
+    const ny = cy + (hash(i * 9.7 + 4.2) - 0.5) * 44;
+    noisyPts.push({ x: nx, y: ny });
+  }
+
+  // Realistic P-QRS-T ECG wave function for phase in [0, 1)
+  function ecgSample(phase) {
+    let y = 0;
+    // P wave
+    y += 0.14 * Math.exp(-Math.pow((phase - 0.18) / 0.032, 2));
+    // Q dip
+    y -= 0.16 * Math.exp(-Math.pow((phase - 0.30) / 0.012, 2));
+    // R spike
+    y += 1.00 * Math.exp(-Math.pow((phase - 0.33) / 0.013, 2));
+    // S dip
+    y -= 0.32 * Math.exp(-Math.pow((phase - 0.365) / 0.015, 2));
+    // T wave
+    y += 0.28 * Math.exp(-Math.pow((phase - 0.54) / 0.052, 2));
+    return y;
+  }
+
+  function drawECG(t) {
+    const W = ecgCanvas.width;
+    const H = ecgCanvas.height;
+    ecgCtx.clearRect(0, 0, W, H);
+
+    // Subtle medical grid
+    ecgCtx.strokeStyle = "rgba(52, 211, 153, 0.08)";
+    ecgCtx.lineWidth = 1;
+    for (let x = 0; x < W; x += 31) {
+      ecgCtx.beginPath();
+      ecgCtx.moveTo(x, 0);
+      ecgCtx.lineTo(x, H);
+      ecgCtx.stroke();
+    }
+    for (let y = 0; y < H; y += 29) {
+      ecgCtx.beginPath();
+      ecgCtx.moveTo(0, y);
+      ecgCtx.lineTo(W, y);
+      ecgCtx.stroke();
+    }
+
+    // 148 BPM = 2.4667 beats/sec
+    const beatsPerSec = 148 / 60;
+    const windowSec = 2.6; // visible time window
+    const baseline = H * 0.62;
+    const amp = H * 0.44;
+
+    // Glowing trail
+    ecgCtx.save();
+    ecgCtx.beginPath();
+    const steps = 260;
+    for (let i = 0; i <= steps; i++) {
+      const frac = i / steps;
+      const x = frac * W;
+      const sampleTime = t - (1 - frac) * windowSec;
+      const phase = ((sampleTime * beatsPerSec) % 1 + 1) % 1;
+      const val = ecgSample(phase);
+      const y = baseline - val * amp;
+      if (i === 0) ecgCtx.moveTo(x, y);
+      else ecgCtx.lineTo(x, y);
+    }
+
+    const grad = ecgCtx.createLinearGradient(0, 0, W, 0);
+    grad.addColorStop(0.0, "rgba(16, 185, 129, 0.10)");
+    grad.addColorStop(0.55, "rgba(34, 211, 238, 0.85)");
+    grad.addColorStop(1.0, "#34d399");
+
+    ecgCtx.strokeStyle = grad;
+    ecgCtx.lineWidth = 4;
+    ecgCtx.lineJoin = "round";
+    ecgCtx.shadowColor = "#34d399";
+    ecgCtx.shadowBlur = 16;
+    ecgCtx.stroke();
+    ecgCtx.restore();
+
+    // Live scanning tip dot
+    const tipPhase = ((t * beatsPerSec) % 1 + 1) % 1;
+    const tipY = baseline - ecgSample(tipPhase) * amp;
+    ecgCtx.beginPath();
+    ecgCtx.arc(W - 4, tipY, 6, 0, Math.PI * 2);
+    ecgCtx.fillStyle = "#ffffff";
+    ecgCtx.shadowColor = "#34d399";
+    ecgCtx.shadowBlur = 18;
+    ecgCtx.fill();
+    ecgCtx.shadowBlur = 0;
+  }
+
+  function drawGPS(t, kalmanBlend) {
+    const W = gpsCanvas.width;
+    const H = gpsCanvas.height;
+    gpsCtx.clearRect(0, 0, W, H);
+
+    // Subtle dark topographic / city map grid
+    gpsCtx.strokeStyle = "rgba(56, 189, 248, 0.08)";
+    gpsCtx.lineWidth = 1;
+    for (let x = 24; x < W; x += 48) {
+      gpsCtx.beginPath();
+      gpsCtx.moveTo(x, 0);
+      gpsCtx.lineTo(x, H);
+      gpsCtx.stroke();
+    }
+    for (let y = 24; y < H; y += 48) {
+      gpsCtx.beginPath();
+      gpsCtx.moveTo(0, y);
+      gpsCtx.lineTo(W, y);
+      gpsCtx.stroke();
+    }
+
+    // Subtle diagonal map avenues
+    gpsCtx.strokeStyle = "rgba(148, 163, 184, 0.07)";
+    gpsCtx.lineWidth = 2;
+    gpsCtx.beginPath();
+    gpsCtx.moveTo(40, H);
+    gpsCtx.lineTo(W - 80, 0);
+    gpsCtx.moveTo(0, 120);
+    gpsCtx.lineTo(W, 310);
+    gpsCtx.stroke();
+
+    // Route progress grows smoothly from t=2.0s to t=18.5s
+    const progress = Math.max(0.08, Math.min(1, (t - 1.5) / 16.5));
+    const count = Math.max(2, Math.floor(progress * ROUTE_N));
+
+    // 1. Raw noisy GPS dots + faint jittery raw polyline
+    gpsCtx.save();
+    gpsCtx.beginPath();
+    for (let i = 0; i < count; i++) {
+      const p = noisyPts[i];
+      if (i === 0) gpsCtx.moveTo(p.x, p.y);
+      else gpsCtx.lineTo(p.x, p.y);
+    }
+    gpsCtx.strokeStyle = `rgba(245, 158, 11, ${(0.55 - 0.34 * kalmanBlend).toFixed(2)})`;
+    gpsCtx.lineWidth = 2;
+    gpsCtx.setLineDash([5, 5]);
+    gpsCtx.stroke();
+    gpsCtx.setLineDash([]);
+
+    for (let i = 0; i < count; i += 2) {
+      const p = noisyPts[i];
+      gpsCtx.beginPath();
+      gpsCtx.arc(p.x, p.y, 3.6, 0, Math.PI * 2);
+      gpsCtx.fillStyle = `rgba(245, 158, 11, ${(0.82 - 0.36 * kalmanBlend).toFixed(2)})`;
+      gpsCtx.fill();
+    }
+    gpsCtx.restore();
+
+    // 2. Smooth Kalman-filtered neon path (illuminates smoothly when kalmanBlend > 0)
+    if (kalmanBlend > 0.01) {
+      gpsCtx.save();
+      gpsCtx.beginPath();
+      for (let i = 0; i < count; i++) {
+        const p = smoothPts[i];
+        if (i === 0) gpsCtx.moveTo(p.x, p.y);
+        else gpsCtx.lineTo(p.x, p.y);
+      }
+      const routeGrad = gpsCtx.createLinearGradient(80, 80, W - 80, H - 80);
+      routeGrad.addColorStop(0, `rgba(34, 211, 238, ${kalmanBlend.toFixed(2)})`);
+      routeGrad.addColorStop(1, `rgba(52, 211, 153, ${kalmanBlend.toFixed(2)})`);
+
+      gpsCtx.strokeStyle = routeGrad;
+      gpsCtx.lineWidth = 6;
+      gpsCtx.lineCap = "round";
+      gpsCtx.lineJoin = "round";
+      gpsCtx.shadowColor = "#22d3ee";
+      gpsCtx.shadowBlur = 18 * kalmanBlend;
+      gpsCtx.stroke();
+      gpsCtx.restore();
+    }
+
+    // Current position marker
+    const curRaw = noisyPts[count - 1];
+    const curSmooth = smoothPts[count - 1];
+    const mx = curRaw.x + (curSmooth.x - curRaw.x) * kalmanBlend;
+    const my = curRaw.y + (curSmooth.y - curRaw.y) * kalmanBlend;
+
+    const pulseR = 12 + Math.sin(t * 5) * 4;
+    gpsCtx.beginPath();
+    gpsCtx.arc(mx, my, pulseR, 0, Math.PI * 2);
+    gpsCtx.fillStyle = kalmanBlend > 0.5 ? "rgba(34, 211, 238, 0.24)" : "rgba(245, 158, 11, 0.24)";
+    gpsCtx.fill();
+
+    gpsCtx.beginPath();
+    gpsCtx.arc(mx, my, 6.5, 0, Math.PI * 2);
+    gpsCtx.fillStyle = "#ffffff";
+    gpsCtx.strokeStyle = kalmanBlend > 0.5 ? "#22d3ee" : "#f59e0b";
+    gpsCtx.lineWidth = 3;
+    gpsCtx.fill();
+    gpsCtx.stroke();
+  }
+
+  function renderAt(rawT) {
+    const t = ((rawT % 20) + 20) % 20;
+
+    // 1. Biometric StrongBox unlock phase: t in [0.0, 2.8]
+    if (t < 2.8) {
+      const fade = t < 2.1 ? 1.0 : Math.max(0, 1 - (t - 2.1) / 0.7);
+      bioOverlay.style.opacity = fade.toFixed(3);
+      bioOverlay.style.transform = `scale(${(1 + (1 - fade) * 0.04).toFixed(3)})`;
+      bioSpinner.style.transform = `rotate(${(t * 280).toFixed(1)}deg)`;
+
+      if (t < 1.6) {
+        bioTitle.textContent = "Biometric Vault Unlock";
+        bioSub.textContent = "Verifying Android Keystore AES-256-GCM...";
+        bioChip.textContent = "StrongBox Hardware TEE";
+        sideBioState.textContent = "SCANNING...";
+        cardSecurity.classList.add("highlight");
+      } else {
+        bioTitle.textContent = "Vault Unlocked ✓";
+        bioSub.textContent = "Keystore AES-256-GCM Attested";
+        bioChip.textContent = "Verified • Hardware Backed";
+        sideBioState.textContent = "VERIFIED ✓";
+        cardSecurity.classList.add("highlight");
+      }
+    } else {
+      bioOverlay.style.opacity = "0";
+      sideBioState.textContent = "VERIFIED ✓";
+      cardSecurity.classList.remove("highlight");
+    }
+
+    // 2. Heart Rate live slight physiological variation around 148 BPM
+    const bpm = Math.round(148 + Math.sin(t * 0.9) * 1.2);
+    bpmValue.textContent = String(bpm);
+    drawECG(t);
+
+    // 3. Kalman Smoothing Toggle activates smoothly at t = 9.0s
+    const kalmanBlend = Math.max(0, Math.min(1, (t - 8.8) / 1.0));
+    const kalmanOn = t >= 9.0;
+    kalmanToggle.classList.toggle("active", kalmanOn);
+    kalmanLabel.textContent = kalmanOn ? "KALMAN: ACTIVE" : "KALMAN: RAW GPS";
+
+    const currentRmse = 70.95 - (70.95 - 22.33) * kalmanBlend;
+    gpsErrPill.textContent = `RMSE ±${currentRmse.toFixed(2)}m`;
+    gpsErrPill.style.color = kalmanOn ? "#34d399" : "#f59e0b";
+    cardKalman.classList.toggle("highlight", t >= 9.0 && t < 15.0);
+
+    drawGPS(t, kalmanBlend);
+
+    // 4. Encrypted Room DB v3 Sync confirmation at t = 15.0s..20.0s
+    const synced = t >= 15.0;
+    roomPill.classList.toggle("synced", synced);
+    cardRoom.classList.toggle("highlight", synced);
+    const frameCount = 1200 + Math.floor(t * 60);
+    sideRows.textContent = `${frameCount.toLocaleString()} frames`;
+
+    if (synced) {
+      roomPillTitle.textContent = "Encrypted Vault Synced ✓";
+      roomPillBadge.textContent = "ROOM v3 • AES-256";
+      sideSyncState.textContent = "SYNCED ✓";
+    } else {
+      roomPillTitle.textContent = "Room DB v3 • Offline-First";
+      roomPillBadge.textContent = "WAL ENCRYPTED";
+      sideSyncState.textContent = "LOCAL WAL";
+    }
+  }
+
+  window.setDemoTime = function (t) {
+    externalDriven = true;
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    renderAt(Number(t) || 0);
+  };
+
+  function loop(ts) {
+    if (externalDriven) return;
+    if (startTs === null) startTs = ts;
+    const t = ((ts - startTs) / 1000) % 20;
+    renderAt(t);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  renderAt(0);
+  rafId = requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

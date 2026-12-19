@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AETHER STRIKE // GemHive Flagship Arcade</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #030510;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #eef8ff;
+    user-select: none;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+  }
+
+  /* Sleek Glassmorphic Arcade HUD */
+  .hud-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    padding: 18px 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .hud-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .glass-card {
+    background: linear-gradient(135deg, rgba(10, 18, 38, 0.72), rgba(6, 10, 24, 0.56));
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(56, 224, 255, 0.28);
+    border-radius: 12px;
+    box-shadow:
+      0 8px 32px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      0 0 18px rgba(0, 220, 255, 0.10);
+    padding: 10px 16px;
+  }
+  .hud-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .stat-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .stat-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: rgba(145, 226, 255, 0.75);
+  }
+  .stat-value {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    color: #ffffff;
+    text-shadow: 0 0 14px rgba(56, 232, 255, 0.65);
+    font-variant-numeric: tabular-nums;
+  }
+  .divider {
+    width: 1px;
+    height: 30px;
+    background: linear-gradient(180deg, transparent, rgba(56, 224, 255, 0.35), transparent);
+  }
+  .wave-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(139, 92, 246, 0.2);
+    border: 1px solid rgba(167, 139, 250, 0.45);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    color: #e9ddff;
+    text-shadow: 0 0 10px rgba(167, 139, 250, 0.7);
+  }
+
+  /* Boss Health Bar */
+  .boss-hud {
+    flex: 0 1 360px;
+    min-width: 220px;
+    border-color: rgba(255, 56, 100, 0.42);
+    box-shadow:
+      0 8px 32px rgba(0, 0, 0, 0.5),
+      inset 0 1px 0 rgba(255, 180, 200, 0.15),
+      0 0 22px rgba(255, 36, 86, 0.18);
+    transition: opacity 0.2s linear;
+  }
+  .boss-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .boss-name {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.8px;
+    color: #ff7a98;
+    text-shadow: 0 0 10px rgba(255, 45, 95, 0.65);
+  }
+  .boss-pct {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #ffd0db;
+    font-variant-numeric: tabular-nums;
+  }
+  .boss-bar-track {
+    position: relative;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 35, 85, 0.14);
+    border: 1px solid rgba(255, 65, 110, 0.35);
+    overflow: hidden;
+  }
+  .boss-bar-lag {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 100%;
+    background: rgba(255, 220, 230, 0.65);
+    border-radius: 999px;
+  }
+  .boss-bar-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 100%;
+    background: linear-gradient(90deg, #ff1e56, #ff4d79, #ff8a65);
+    box-shadow: 0 0 14px rgba(255, 35, 90, 0.9);
+    border-radius: 999px;
+  }
+
+  /* Right HUD: Shield & 60 FPS Locked */
+  .hud-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .shield-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 132px;
+  }
+  .shield-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .shield-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    font-weight: 800;
+    color: #5ef2ff;
+    text-shadow: 0 0 10px rgba(56, 232, 255, 0.65);
+  }
+  .shield-track {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(56, 232, 255, 0.15);
+    overflow: hidden;
+  }
+  .shield-fill {
+    height: 100%;
+    width: 96%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #00d4ff, #38ffd1);
+    box-shadow: 0 0 10px rgba(0, 238, 255, 0.85);
+  }
+  .fps-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 12px;
+    border-radius: 10px;
+    background: rgba(10, 28, 26, 0.72);
+    border: 1px solid rgba(52, 245, 168, 0.42);
+    box-shadow: 0 0 16px rgba(34, 238, 158, 0.16);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #6effc4;
+    white-space: nowrap;
+  }
+  .fps-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #34f5a8;
+    box-shadow: 0 0 10px #34f5a8;
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div class="hud-layer">
+  <div class="hud-top">
+    <div class="glass-card hud-left">
+      <div class="stat-block">
+        <span class="stat-label">SCORE</span>
+        <span class="stat-value" id="hud-score">012,400</span>
+      </div>
+      <div class="divider"></div>
+      <div class="wave-pill" id="hud-wave">WAVE 04</div>
+    </div>
+
+    <div class="glass-card boss-hud" id="boss-hud" style="opacity: 0;">
+      <div class="boss-header">
+        <span class="boss-name">CRIMSON DREADNOUGHT // MK-IV</span>
+        <span class="boss-pct" id="boss-pct">100%</span>
+      </div>
+      <div class="boss-bar-track">
+        <div class="boss-bar-lag" id="boss-bar-lag"></div>
+        <div class="boss-bar-fill" id="boss-bar-fill"></div>
+      </div>
+    </div>
+
+    <div class="glass-card hud-right">
+      <div class="shield-wrap">
+        <div class="shield-top">
+          <span class="stat-label">SHIELD</span>
+          <span class="shield-val" id="hud-shield">96%</span>
+        </div>
+        <div class="shield-track">
+          <div class="shield-fill" id="shield-fill"></div>
+        </div>
+      </div>
+      <div class="fps-badge">
+        <span class="fps-dot"></span>
+        <span>60 FPS LOCKED</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  const scoreEl = document.getElementById('hud-score');
+  const shieldEl = document.getElementById('hud-shield');
+  const shieldFillEl = document.getElementById('shield-fill');
+  const bossHudEl = document.getElementById('boss-hud');
+  const bossPctEl = document.getElementById('boss-pct');
+  const bossBarFillEl = document.getElementById('boss-bar-fill');
+  const bossBarLagEl = document.getElementById('boss-bar-lag');
+
+  // Virtual combat stage dimensions (aspect-safe centered)
+  const VW = 1120;
+  const VH = 680;
+
+  let manualMode = false;
+  let rafId = null;
+  let dpr = 1;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Deterministic hash PRNG in [0, 1)
+  function hash(n) {
+    const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+    return x - Math.floor(x);
+  }
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function smoothstep(e0, e1, x) {
+    const u = clamp((x - e0) / (e1 - e0), 0, 1);
+    return u * u * (3 - 2 * u);
+  }
+
+  // Multi-layer parallax stars (normalized 0..1 screen coords so they fill any aspect ratio)
+  const starLayers = [
+    { count: 110, speed: 0.035, sizeMin: 0.8, sizeMax: 1.5, alpha: 0.45, color: '#a5c8ff' },
+    { count: 70,  speed: 0.085, sizeMin: 1.3, sizeMax: 2.3, alpha: 0.72, color: '#d8f3ff' },
+    { count: 32,  speed: 0.19,  sizeMin: 1.8, sizeMax: 3.0, alpha: 0.92, color: '#7ef9ff', streak: true }
+  ];
+  const stars = [];
+  for (let l = 0; l < starLayers.length; l++) {
+    const cfg = starLayers[l];
+    for (let i = 0; i < cfg.count; i++) {
+      const seed = l * 1000 + i * 7;
+      stars.push({
+        layer: l,
+        x: hash(seed + 1),
+        y: hash(seed + 2),
+        size: lerp(cfg.sizeMin, cfg.sizeMax, hash(seed + 3)),
+        twinklePhase: hash(seed + 4) * Math.PI * 2,
+        twinkleSpeed: 2.0 + hash(seed + 5) * 4.5,
+        tint: hash(seed + 6) > 0.78 ? '#ff9de2' : cfg.color
+      });
+    }
+  }
+
+  // Smooth choreographed player flight path (analytical so velocity & banking are exact)
+  function getPlayerPos(t) {
+    // Graceful dodging & targeting sweep across the 20s sequence
+    const baseX = VW * 0.5
+      + Math.sin(t * 1.08) * 285
+      + Math.sin(t * 2.35 + 0.7) * 95
+      + Math.cos(t * 0.52) * 55;
+    const baseY = VH - 108
+      + Math.sin(t * 1.65) * 26
+      + Math.cos(t * 0.9) * 14;
+    return {
+      x: clamp(baseX, 90, VW - 90),
+      y: clamp(baseY, VH - 165, VH - 72)
+    };
+  }
+  function getPlayerVelX(t) {
+    const dt = 0.016;
+    return (getPlayerPos(t + dt).x - getPlayerPos(t - dt).x) / (2 * dt);
+  }
+
+  // Boss Ship position (enters at t=4.8, active until destroyed at t=18.45)
+  const BOSS_ENTER_T = 4.8;
+  const BOSS_KILL_T = 18.45;
+  function getBossPos(t) {
+    const enterProg = smoothstep(BOSS_ENTER_T, 7.1, t);
+    const y = lerp(-150, 178, enterProg) + Math.sin(t * 1.4) * 16 * enterProg;
+    const x = VW * 0.5 + Math.sin(Math.max(0, t - 6.5) * 0.88) * 230 * enterProg;
+    return { x, y, enterProg };
+  }
+
+  // Choreographed Geometric Enemy Waves (positioned so kills align with player firing lanes!)
+  const enemyDefs = [
+    // Wave 4A: Opening V-formation (0.0s - 5.2s)
+    { id: 1,  type: 'diamond', spawnT: 0.0, killT: 1.35, score: 250, color: '#ff3ea5',
+      pos: (t) => ({ x: 310 + Math.sin(t * 1.6) * 70, y: 155 + Math.cos(t * 1.9) * 22 }) },
+    { id: 2,  type: 'hex',     spawnT: 0.0, killT: 2.05, score: 250, color: '#ff9d2e',
+      pos: (t) => ({ x: 560 + Math.sin(t * 1.4 + 1) * 90, y: 135 + Math.sin(t * 2.1) * 20 }) },
+    { id: 3,  type: 'diamond', spawnT: 0.0, killT: 2.75, score: 250, color: '#ff3ea5',
+      pos: (t) => ({ x: 800 + Math.cos(t * 1.5) * 75, y: 168 + Math.sin(t * 1.7) * 24 }) },
+    { id: 4,  type: 'hex',     spawnT: 0.4, killT: 3.45, score: 500, color: '#a855f7',
+      pos: (t) => ({ x: 675 + Math.sin(t * 1.8) * 85, y: 220 + Math.cos(t * 2.0) * 18 }) },
+    { id: 5,  type: 'diamond', spawnT: 0.6, killT: 4.15, score: 250, color: '#ff3ea5',
+      pos: (t) => ({ x: 430 + Math.cos(t * 1.6) * 80, y: 210 + Math.sin(t * 2.2) * 22 }) },
+    { id: 6,  type: 'hex',     spawnT: 1.0, killT: 4.85, score: 500, color: '#ff9d2e',
+      pos: (t) => ({ x: 260 + Math.sin(t * 1.7) * 65, y: 185 + Math.cos(t * 1.5) * 20 }) },
+    { id: 7,  type: 'diamond', spawnT: 1.6, killT: 5.45, score: 250, color: '#a855f7',
+      pos: (t) => ({ x: 840 + Math.sin(t * 1.9) * 60, y: 205 + Math.cos(t * 1.8) * 18 }) },
+    // Escort drones during boss battle (9.2s - 15.8s)
+    { id: 8,  type: 'diamond', spawnT: 9.2,  killT: 10.65, score: 250, color: '#ff3ea5',
+      pos: (t) => ({ x: 250 + Math.sin((t - 9.2) * 1.8) * 65, y: 270 + Math.cos((t - 9.2) * 2.2) * 24 }) },
+    { id: 9,  type: 'hex',     spawnT: 9.6,  killT: 12.15, score: 500, color: '#ff9d2e',
+      pos: (t) => ({ x: 870 + Math.cos((t - 9.6) * 1.7) * 65, y: 265 + Math.sin((t - 9.6) * 2.1) * 24 }) },
+    { id: 10, type: 'diamond', spawnT: 13.0, killT: 14.55, score: 250, color: '#a855f7',
+      pos: (t) => ({ x: 320 + Math.sin((t - 13.0) * 1.9) * 80, y: 285 + Math.cos((t - 13.0) * 2.0) * 20 }) },
+    { id: 11, type: 'hex',     spawnT: 13.4, killT: 15.85, score: 500, color: '#ff3ea5',
+      pos: (t) => ({ x: 810 + Math.cos((t - 13.4) * 1.6) * 75, y: 280 + Math.sin((t - 13.4) * 2.3) * 22 }) }
+  ];
+
+  // Align each enemy's kill position with an actual laser burst, plus boss hit events
+  const explosions = [];
+  const popups = [];
+
+  for (let i = 0; i < enemyDefs.length; i++) {
+    const e = enemyDefs[i];
+    const kp = e.pos(e.killT);
+    explosions.push({
+      t: e.killT,
+      x: kp.x,
+      y: kp.y,
+      radius: 56,
+      colorA: e.color,
+      colorB: '#38f8ff',
+      shake: 7,
+      seed: i * 97 + 11
+    });
+    popups.push({
+      t: e.killT,
+      x: kp.x,
+      y: kp.y - 12,
+      text: '+' + e.score,
+      color: e.score >= 500 ? '#ffd166' : '#5ef2ff'
+    });
+  }
+
+  // Boss damage hit bursts (between 7.4s and 18.45s)
+  const bossHits = [];
+  for (let k = 0; k < 22; k++) {
+    const ht = 7.4 + k * 0.50;
+    if (ht >= BOSS_KILL_T) break;
+    const bp = getBossPos(ht);
+    const ox = (hash(k * 13 + 5) - 0.5) * 120;
+    const oy = (hash(k * 13 + 6) - 0.5) * 44 + 20;
+    const isCrit = (k % 3 === 2);
+    bossHits.push({ t: ht, x: bp.x + ox, y: bp.y + oy, isCrit });
+    explosions.push({
+      t: ht,
+      x: bp.x + ox,
+      y: bp.y + oy,
+      radius: isCrit ? 48 : 28,
+      colorA: '#ff2e63',
+      colorB: '#ffbe55',
+      shake: isCrit ? 6 : 2.5,
+      seed: 500 + k * 31
+    });
+    if (isCrit) {
+      popups.push({
+        t: ht,
+        x: bp.x + ox,
+        y: bp.y + oy - 16,
+        text: '+250',
+        color: '#ff90b3'
+      });
+    }
+  }
+
+  // Boss final multi-stage mega-explosion at t = 18.45
+  const finalBossPos = getBossPos(BOSS_KILL_T);
+  const finaleOffsets = [
+    { dt: 0.00, dx: 0,   dy: 0,   r: 145, shake: 16 },
+    { dt: 0.14, dx: -72, dy: -18, r: 95,  shake: 10 },
+    { dt: 0.26, dx: 68,  dy: 14,  r: 105, shake: 11 },
+    { dt: 0.42, dx: 0,   dy: -10, r: 170, shake: 18 }
+  ];
+  for (let i = 0; i < finaleOffsets.length; i++) {
+    const f = finaleOffsets[i];
+    explosions.push({
+      t: BOSS_KILL_T + f.dt,
+      x: finalBossPos.x + f.dx,
+      y: finalBossPos.y + f.dy,
+      radius: f.r,
+      colorA: '#ff245b',
+      colorB: '#ffd166',
+      shake: f.shake,
+      seed: 900 + i * 53,
+      mega: true
+    });
+  }
+  popups.push({
+    t: BOSS_KILL_T + 0.08,
+    x: finalBossPos.x,
+    y: finalBossPos.y - 25,
+    text: '+5000',
+    color: '#ffe66d',
+    large: true
+  });
+
+  // Pre-compute deterministic player twin-laser volleys (every 0.14s)
+  const playerShots = [];
+  const LASER_SPEED = 1150;
+  for (let i = 0; i < 142; i++) {
+    const fireT = 0.08 + i * 0.14;
+    const p = getPlayerPos(fireT);
+    playerShots.push({ fireT, x: p.x, y: p.y - 24 });
+  }
+  // Also add targeted finishing bolts aimed directly at each enemy's killT so every kill has a crisp laser impact!
+  const targetedShots = [];
+  for (let i = 0; i < enemyDefs.length; i++) {
+    const e = enemyDefs[i];
+    const kp = e.pos(e.killT);
+    const flightTime = clamp((VH - 120 - kp.y) / LASER_SPEED, 0.22, 0.55);
+    const fireT = e.killT - flightTime;
+    const p = getPlayerPos(fireT);
+    targetedShots.push({
+      fireT,
+      hitT: e.killT,
+      sx: p.x,
+      sy: p.y - 22,
+      tx: kp.x,
+      ty: kp.y
+    });
+  }
+
+  // Boss plasma orb volleys (smooth radial spreads between 7.2s and 18.1s)
+  const bossVolleys = [];
+  for (let v = 0; v < 13; v++) {
+    const fireT = 7.3 + v * 0.85;
+    if (fireT > 18.0) break;
+    const bp = getBossPos(fireT);
+    const count = (v % 2 === 0) ? 7 : 5;
+    for (let j = 0; j < count; j++) {
+      const frac = count === 1 ? 0 : (j / (count - 1) - 0.5);
+      const angle = Math.PI * 0.5 + frac * 1.15 + Math.sin(v * 1.3) * 0.16;
+      const speed = 260 + (j % 2) * 38;
+      bossVolleys.push({
+        fireT,
+        x: bp.x + frac * 80,
+        y: bp.y + 42,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed
+      });
+    }
+  }
+
+  // Enemy drone plasma shots
+  const droneShots = [];
+  for (let i = 0; i < enemyDefs.length; i++) {
+    const e = enemyDefs[i];
+    const fireT = e.spawnT + 0.65;
+    if (fireT < e.killT - 0.2) {
+      const ep = e.pos(fireT);
+      droneShots.push({
+        fireT,
+        x: ep.x,
+        y: ep.y + 18,
+        vx: Math.sin(i * 2.1) * 55,
+        vy: 295
+      });
+    }
+  }
+
+  // Screen shake impulse sum (deterministic damped oscillation)
+  function getScreenShake(t) {
+    let sx = 0, sy = 0;
+    for (let i = 0; i < explosions.length; i++) {
+      const ex = explosions[i];
+      const age = t - ex.t;
+      if (age >= 0 && age < 0.45) {
+        const decay = Math.exp(-age * 13);
+        const amp = ex.shake * decay;
+        sx += Math.sin(age * 78 + ex.seed) * amp;
+        sy += Math.cos(age * 64 + ex.seed * 1.3) * amp;
+      }
+    }
+    return { x: sx, y: sy };
+  }
+
+  // Compute Boss HP % at time t
+  function getBossHp(t) {
+    if (t < BOSS_ENTER_T) return 1;
+    if (t >= BOSS_KILL_T) return 0;
+    let dmg = 0;
+    for (let i = 0; i < bossHits.length; i++) {
+      const h = bossHits[i];
+      if (t >= h.t) {
+        dmg += h.isCrit ? 0.068 : 0.036;
+      }
+    }
+    return clamp(1 - dmg, 0.04, 1);
+  }
+
+  // Draw sleek vector Player Starfighter
+  function drawPlayerShip(x, y, vx, t) {
+    const bank = clamp(vx / 620, -0.35, 0.35);
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(bank * 0.22);
+    ctx.scale(1 - Math.abs(bank) * 0.14, 1);
+
+    // Thruster plasma flame cones (additive glow)
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const flicker = 0.85 + Math.sin(t * 58) * 0.15;
+    const engineOffsets = [-11, 11];
+    for (let i = 0; i < engineOffsets.length; i++) {
+      const ex = engineOffsets[i];
+      const flameLen = (26 + Math.sin(t * 47 + i * 2) * 7) * flicker;
+      const grad = ctx.createLinearGradient(ex, 16, ex, 16 + flameLen);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      grad.addColorStop(0.35, 'rgba(56, 232, 255, 0.85)');
+      grad.addColorStop(0.75, 'rgba(139, 92, 246, 0.45)');
+      grad.addColorStop(1, 'rgba(139, 92, 246, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(ex - 4.5, 16);
+      ctx.lineTo(ex + 4.5, 16);
+      ctx.lineTo(ex, 16 + flameLen);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Subtle cyan aura under ship
+    const aura = ctx.createRadialGradient(0, 0, 6, 0, 4, 48);
+    aura.addColorStop(0, 'rgba(0, 238, 255, 0.28)');
+    aura.addColorStop(1, 'rgba(0, 238, 255, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, 4, 48, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Swept outer wings
+    const wingGrad = ctx.createLinearGradient(-34, 0, 34, 0);
+    wingGrad.addColorStop(0, '#0ea5e9');
+    wingGrad.addColorStop(0.5, '#1e3a5f');
+    wingGrad.addColorStop(1, '#0ea5e9');
+    ctx.fillStyle = wingGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, -18);
+    ctx.lineTo(36, 14);
+    ctx.lineTo(28, 20);
+    ctx.lineTo(12, 12);
+    ctx.lineTo(-12, 12);
+    ctx.lineTo(-28, 20);
+    ctx.lineTo(-36, 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(125, 249, 255, 0.75)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Twin wingtip laser pods
+    ctx.fillStyle = '#5ef2ff';
+    ctx.fillRect(-18, -8, 3.2, 16);
+    ctx.fillRect(14.8, -8, 3.2, 16);
+
+    // Main central fuselage
+    const hullGrad = ctx.createLinearGradient(0, -32, 0, 20);
+    hullGrad.addColorStop(0, '#f0fbff');
+    hullGrad.addColorStop(0.45, '#9be8ff');
+    hullGrad.addColorStop(1, '#1e4e79');
+    ctx.fillStyle = hullGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, -32);
+    ctx.lineTo(12, 2);
+    ctx.lineTo(15, 18);
+    ctx.lineTo(0, 13);
+    ctx.lineTo(-15, 18);
+    ctx.lineTo(-12, 2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing cockpit canopy
+    const canopyGrad = ctx.createLinearGradient(0, -16, 0, 4);
+    canopyGrad.addColorStop(0, '#ffffff');
+    canopyGrad.addColorStop(0.4, '#38f8ff');
+    canopyGrad.addColorStop(1, '#0284c7');
+    ctx.fillStyle = canopyGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, -17);
+    ctx.lineTo(5.5, -2);
+    ctx.lineTo(0, 5);
+    ctx.lineTo(-5.5, -2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle shield shimmer ring on near-miss moments
+    if (t > 8.5 && t < 17.5 && Math.sin(t * 5.2) > 0.88) {
+      ctx.strokeStyle = 'rgba(94, 242, 255, 0.42)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, -2, 40, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  // Draw deterministic thruster flame particle trail behind player
+  function drawThrusterParticles(t) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 28; i++) {
+      const cycle = 0.42;
+      const offset = (i / 28) * cycle;
+      const age = (t + offset) % cycle;
+      const spawnT = t - age;
+      if (spawnT < 0) continue;
+      const p = getPlayerPos(spawnT);
+      const side = (i % 2 === 0) ? -11 : 11;
+      const driftX = (hash(i * 19 + Math.floor((t + offset) / cycle) * 7) - 0.5) * 24 * age;
+      const px = p.x + side + driftX;
+      const py = p.y + 18 + age * 210;
+      const alpha = (1 - age / cycle) * 0.85;
+      const r = (1 - age / cycle) * 3.8 + 0.8;
+
+      ctx.fillStyle = age < 0.14
+        ? `rgba(180, 252, 255, ${alpha})`
+        : `rgba(88, 175, 255, ${alpha * 0.75})`;
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Draw Geometric Enemy Ship
+  function drawEnemy(e, x, y, t) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Glow halo
+    const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 36);
+    glow.addColorStop(0, e.color + '66');
+    glow.addColorStop(1, e.color + '00');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, 36, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (e.type === 'diamond') {
+      ctx.rotate(Math.sin(t * 3 + e.id) * 0.12);
+      ctx.fillStyle = '#181028';
+      ctx.strokeStyle = e.color;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(0, -20);
+      ctx.lineTo(24, 0);
+      ctx.lineTo(0, 22);
+      ctx.lineTo(-24, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner neon core
+      ctx.fillStyle = '#fff';
+      ctx.shadowColor = e.color;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Hexagonal cyber-drone
+      ctx.rotate(t * 1.1 + e.id);
+      ctx.fillStyle = '#1b1124';
+      ctx.strokeStyle = e.color;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        const rx = Math.cos(a) * 22;
+        const ry = Math.sin(a) * 22;
+        if (k === 0) ctx.moveTo(rx, ry);
+        else ctx.lineTo(rx, ry);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner spinning triangle
+      ctx.rotate(-t * 2.4);
+      ctx.strokeStyle = '#ffe599';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let k = 0; k < 3; k++) {
+        const a = (k / 3) * Math.PI * 2;
+        const rx = Math.cos(a) * 10;
+        const ry = Math.sin(a) * 10;
+        if (k === 0) ctx.moveTo(rx, ry);
+        else ctx.lineTo(rx, ry);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Draw Glowing Crimson Boss Ship ("CRIMSON DREADNOUGHT")
+  function drawBossShip(t) {
+    if (t < BOSS_ENTER_T || t > BOSS_KILL_T + 0.16) return;
+    const bp = getBossPos(t);
+
+    // Check if recently hit for crisp white/crimson armor flash
+    let hitFlash = 0;
+    for (let i = 0; i < bossHits.length; i++) {
+      const age = t - bossHits[i].t;
+      if (age >= 0 && age < 0.14) {
+        hitFlash = Math.max(hitFlash, 1 - age / 0.14);
+      }
+    }
+
+    ctx.save();
+    ctx.translate(bp.x, bp.y);
+
+    // Menacing crimson nebula aura
+    const aura = ctx.createRadialGradient(0, 0, 20, 0, 0, 175);
+    aura.addColorStop(0, 'rgba(255, 30, 86, 0.34)');
+    aura.addColorStop(0.55, 'rgba(200, 15, 65, 0.12)');
+    aura.addColorStop(1, 'rgba(255, 20, 70, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, 0, 175, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Articulated outer armor wings
+    const hullGrad = ctx.createLinearGradient(0, -60, 0, 65);
+    hullGrad.addColorStop(0, hitFlash > 0.3 ? '#ff8fa8' : '#3a0c1e');
+    hullGrad.addColorStop(0.5, hitFlash > 0.3 ? '#ff4d79' : '#6e102e');
+    hullGrad.addColorStop(1, '#1a0610');
+
+    ctx.fillStyle = hullGrad;
+    ctx.strokeStyle = hitFlash > 0.25 ? '#ffffff' : '#ff3366';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(0, -56);
+    ctx.lineTo(52, -40);
+    ctx.lineTo(132, -16);
+    ctx.lineTo(116, 28);
+    ctx.lineTo(68, 44);
+    ctx.lineTo(42, 24);
+    ctx.lineTo(24, 54);
+    ctx.lineTo(0, 66);
+    ctx.lineTo(-24, 54);
+    ctx.lineTo(-42, 24);
+    ctx.lineTo(-68, 44);
+    ctx.lineTo(-116, 28);
+    ctx.lineTo(-132, -16);
+    ctx.lineTo(-52, -40);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing crimson energy veins on wings
+    ctx.strokeStyle = '#ff6b93';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-108, -6); ctx.lineTo(-52, 8); ctx.lineTo(-22, 0);
+    ctx.moveTo(108, -6);  ctx.lineTo(52, 8);  ctx.lineTo(22, 0);
+    ctx.stroke();
+
+    // Twin wing plasma turrets
+    const turrets = [-74, 74];
+    for (let i = 0; i < turrets.length; i++) {
+      const tx = turrets[i];
+      ctx.fillStyle = '#ff2a60';
+      ctx.shadowColor = '#ff2a60';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(tx, 34, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(tx, 34, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // Rotating central reactor ring
+    ctx.save();
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = '#ff4d79';
+    ctx.lineWidth = 2.8;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 4, 28, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Pulsing crimson/white core
+    const pulse = 1 + Math.sin(t * 10) * 0.14;
+    const coreGrad = ctx.createRadialGradient(0, 4, 2, 0, 4, 22 * pulse);
+    coreGrad.addColorStop(0, '#ffffff');
+    coreGrad.addColorStop(0.35, '#ff6b8b');
+    coreGrad.addColorStop(0.8, '#ff0f4b');
+    coreGrad.addColorStop(1, 'rgba(255, 15, 75, 0)');
+    ctx.fillStyle = coreGrad;
+    ctx.beginPath();
+    ctx.arc(0, 4, 22 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // Draw glowing twin-laser beam
+  function drawTwinLaser(x, y) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const offsets = [-16, 16];
+    for (let i = 0; i < offsets.length; i++) {
+      const lx = x + offsets[i];
+      // Outer cyan bloom
+      const grad = ctx.createLinearGradient(lx, y - 22, lx, y + 18);
+      grad.addColorStop(0, 'rgba(56, 248, 255, 0)');
+      grad.addColorStop(0.35, 'rgba(0, 232, 255, 0.85)');
+      grad.addColorStop(0.75, 'rgba(56, 248, 255, 0.95)');
+      grad.addColorStop(1, 'rgba(0, 180, 255, 0)');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(lx, y - 16);
+      ctx.lineTo(lx, y + 14);
+      ctx.stroke();
+
+      // White-hot core
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(lx, y - 13);
+      ctx.lineTo(lx, y + 11);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Draw vibrant additive particle burst + shockwave ring explosion
+  function drawExplosion(ex, t) {
+    const age = t - ex.t;
+    const dur = ex.mega ? 1.15 : 0.68;
+    if (age < 0 || age > dur) return;
+    const p = age / dur;
+    const easeOut = 1 - Math.pow(1 - p, 3);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(ex.x, ex.y);
+
+    // 1. Central bright flash
+    if (p < 0.35) {
+      const fAlpha = (1 - p / 0.35) * 0.92;
+      const fRad = ex.radius * (0.25 + p * 1.4);
+      const fg = ctx.createRadialGradient(0, 0, 2, 0, 0, fRad);
+      fg.addColorStop(0, `rgba(255, 255, 255, ${fAlpha})`);
+      fg.addColorStop(0.45, ex.colorA + Math.floor(fAlpha * 210).toString(16).padStart(2, '0'));
+      fg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(0, 0, fRad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. Expanding neon shockwave ring
+    const ringR = ex.radius * (0.2 + easeOut * 1.35);
+    const ringAlpha = (1 - p) * 0.85;
+    ctx.strokeStyle = ex.colorB;
+    ctx.globalAlpha = ringAlpha;
+    ctx.lineWidth = (1 - p) * (ex.mega ? 6 : 3.5);
+    ctx.beginPath();
+    ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // 3. Radial glowing spark particles
+    const count = ex.mega ? 38 : 22;
+    for (let i = 0; i < count; i++) {
+      const s = ex.seed + i * 17;
+      const angle = hash(s + 1) * Math.PI * 2;
+      const speed = (0.45 + hash(s + 2) * 0.95) * ex.radius * 2.1;
+      const dist = speed * easeOut;
+      const px = Math.cos(angle) * dist;
+      const py = Math.sin(angle) * dist;
+      const pSize = (1 - p) * (ex.mega ? 5.2 : 3.4) + 0.6;
+      const color = (i % 3 === 0) ? '#ffffff' : ((i % 2 === 0) ? ex.colorA : ex.colorB);
+
+      ctx.globalAlpha = clamp((1 - p) * 1.2, 0, 1);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(px, py, pSize, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Short spark streak
+      ctx.strokeStyle = color;
+      ctx.lineWidth = pSize * 0.7;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px - Math.cos(angle) * (8 + pSize * 2), py - Math.sin(angle) * (8 + pSize * 2));
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  // Draw floating +250 / +500 neon score popups
+  function drawPopups(t) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < popups.length; i++) {
+      const pop = popups[i];
+      const age = t - pop.t;
+      const dur = pop.large ? 1.35 : 0.95;
+      if (age < 0 || age > dur) continue;
+      const p = age / dur;
+      const rise = (1 - Math.pow(1 - p, 2)) * (pop.large ? 64 : 46);
+      const alpha = p < 0.2 ? (p / 0.2) : (1 - (p - 0.2) / 0.8);
+      const scale = p < 0.16 ? lerp(0.65, 1.15, p / 0.16) : 1.0;
+
+      ctx.save();
+      ctx.translate(pop.x, pop.y - rise);
+      ctx.scale(scale, scale);
+      ctx.globalAlpha = clamp(alpha, 0, 1);
+      ctx.font = (pop.large ? '900 28px ' : '800 18px ') + 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      ctx.shadowColor = pop.color;
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, 0, 0);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function renderFrame(t) {
+    const clampedT = ((t % 20) + 20) % 20;
+    const cw = canvas.width;
+    const ch = canvas.height;
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+    // 1. Deep cosmic space gradient background
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, ch);
+    bgGrad.addColorStop(0, '#040716');
+    bgGrad.addColorStop(0.55, '#070b22');
+    bgGrad.addColorStop(1, '#0b0820');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, cw, ch);
+
+    // 2. Multi-layer drifting Nebula Glow clouds
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const nebulae = [
+      { x: 0.22 + Math.sin(clampedT * 0.14) * 0.05, y: (0.28 + clampedT * 0.015) % 1.2 - 0.1, r: 0.42, c: 'rgba(65, 22, 148, 0.28)' },
+      { x: 0.78 + Math.cos(clampedT * 0.12) * 0.05, y: (0.62 + clampedT * 0.022) % 1.2 - 0.1, r: 0.46, c: 'rgba(0, 145, 210, 0.22)' },
+      { x: 0.50 + Math.sin(clampedT * 0.18 + 1) * 0.08, y: (0.18 + clampedT * 0.018) % 1.2 - 0.1, r: 0.36, c: 'rgba(195, 24, 118, 0.20)' }
+    ];
+    const maxDim = Math.max(cw, ch);
+    for (let i = 0; i < nebulae.length; i++) {
+      const n = nebulae[i];
+      const nx = n.x * cw;
+      const ny = n.y * ch;
+      const nr = n.r * maxDim;
+      const ng = ctx.createRadialGradient(nx, ny, 0, nx, ny, nr);
+      ng.addColorStop(0, n.c);
+      ng.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = ng;
+      ctx.fillRect(0, 0, cw, ch);
+    }
+    ctx.restore();
+
+    // 3. Multi-layer Parallax Starfield
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      const cfg = starLayers[s.layer];
+      const sx = s.x * cw;
+      const sy = ((s.y + clampedT * cfg.speed) % 1) * ch;
+      const twinkle = 0.65 + 0.35 * Math.sin(clampedT * s.twinkleSpeed + s.twinklePhase);
+      ctx.globalAlpha = cfg.alpha * twinkle;
+      ctx.fillStyle = s.tint;
+      if (cfg.streak) {
+        ctx.fillRect(sx, sy, s.size * dpr * 0.7, (s.size * 4.2) * dpr);
+      } else {
+        ctx.beginPath();
+        ctx.arc(sx, sy, s.size * dpr * 0.65, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // 4. Aspect-safe Combat Stage transform + Micro Screen-Shake
+    const scale = Math.min(cw / VW, ch / VH);
+    const ox = (cw - VW * scale) * 0.5;
+    const oy = (ch - VH * scale) * 0.5;
+    const shake = getScreenShake(clampedT);
+
+    ctx.save();
+    ctx.translate(ox + shake.x * scale, oy + shake.y * scale);
+    ctx.scale(scale, scale);
+
+    // 5. Player Twin-Laser Beams (regular stream)
+    const bpNow = getBossPos(clampedT);
+    const bossAlive = clampedT >= BOSS_ENTER_T && clampedT < BOSS_KILL_T;
+    for (let i = 0; i < playerShots.length; i++) {
+      const s = playerShots[i];
+      const dt = clampedT - s.fireT;
+      if (dt < 0 || dt > 0.75) continue;
+      const ly = s.y - dt * LASER_SPEED;
+      if (ly < -30) continue;
+      // Stop laser cleanly when hitting boss hull
+      if (bossAlive && ly < bpNow.y + 42 && Math.abs(s.x - bpNow.x) < 118) continue;
+      drawTwinLaser(s.x, ly);
+    }
+
+    // Targeted finishing lasers that visually strike each enemy right at killT
+    for (let i = 0; i < targetedShots.length; i++) {
+      const ts = targetedShots[i];
+      if (clampedT >= ts.fireT && clampedT <= ts.hitT) {
+        const u = (clampedT - ts.fireT) / (ts.hitT - ts.fireT);
+        const lx = lerp(ts.sx, ts.tx, u);
+        const ly = lerp(ts.sy, ts.ty, u);
+        drawTwinLaser(lx, ly);
+      }
+    }
+
+    // 6. Enemy Drone Plasma Shots
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < droneShots.length; i++) {
+      const ds = droneShots[i];
+      const dt = clampedT - ds.fireT;
+      if (dt < 0 || dt > 2.4) continue;
+      const bx = ds.x + ds.vx * dt;
+      const by = ds.y + ds.vy * dt;
+      if (by > VH + 30) continue;
+      const og = ctx.createRadialGradient(bx, by, 1, bx, by, 10);
+      og.addColorStop(0, '#ffffff');
+      og.addColorStop(0.4, '#ff9d2e');
+      og.addColorStop(1, 'rgba(255, 110, 20, 0)');
+      ctx.fillStyle = og;
+      ctx.beginPath();
+      ctx.arc(bx, by, 10, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 7. Boss Crimson Plasma Orb Volleys
+    for (let i = 0; i < bossVolleys.length; i++) {
+      const bv = bossVolleys[i];
+      const dt = clampedT - bv.fireT;
+      if (dt < 0 || dt > 2.8) continue;
+      const bx = bv.x + bv.vx * dt;
+      const by = bv.y + bv.vy * dt;
+      if (by > VH + 30 || bx < -30 || bx > VW + 30) continue;
+      const og = ctx.createRadialGradient(bx, by, 1.5, bx, by, 13);
+      og.addColorStop(0, '#ffffff');
+      og.addColorStop(0.35, '#ff4d79');
+      og.addColorStop(0.75, 'rgba(255, 20, 75, 0.55)');
+      og.addColorStop(1, 'rgba(255, 20, 75, 0)');
+      ctx.fillStyle = og;
+      ctx.beginPath();
+      ctx.arc(bx, by, 13, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 8. Geometric Enemy Formations
+    for (let i = 0; i < enemyDefs.length; i++) {
+      const e = enemyDefs[i];
+      if (clampedT < e.spawnT || clampedT >= e.killT) continue;
+      const enterAlpha = smoothstep(e.spawnT, e.spawnT + 0.45, clampedT);
+      const ep = e.pos(clampedT);
+      ctx.save();
+      ctx.globalAlpha = enterAlpha;
+      drawEnemy(e, ep.x, ep.y - (1 - enterAlpha) * 60, clampedT);
+      ctx.restore();
+    }
+
+    // 9. Crimson Boss Ship
+    drawBossShip(clampedT);
+
+    // 10. Player Thruster Particles & Starfighter
+    drawThrusterParticles(clampedT);
+    const pp = getPlayerPos(clampedT);
+    const pvx = getPlayerVelX(clampedT);
+    drawPlayerShip(pp.x, pp.y, pvx, clampedT);
+
+    // 11. Vibrant Particle Burst Explosions
+    for (let i = 0; i < explosions.length; i++) {
+      drawExplosion(explosions[i], clampedT);
+    }
+
+    // 12. Floating +250 / +500 / +5000 Score Popups
+    drawPopups(clampedT);
+
+    ctx.restore();
+
+    // 13. Subtle cinematic vignette
+    const vig = ctx.createRadialGradient(cw * 0.5, ch * 0.5, maxDim * 0.35, cw * 0.5, ch * 0.5, maxDim * 0.72);
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(1, 'rgba(2, 4, 12, 0.48)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, cw, ch);
+
+    // 14. Update Glassmorphic HUD deterministically
+    let score = 12400;
+    for (let i = 0; i < enemyDefs.length; i++) {
+      if (clampedT >= enemyDefs[i].killT) score += enemyDefs[i].score;
+    }
+    for (let i = 0; i < bossHits.length; i++) {
+      if (clampedT >= bossHits[i].t) score += bossHits[i].isCrit ? 250 : 75;
+    }
+    if (clampedT >= BOSS_KILL_T) score += 5000;
+    scoreEl.textContent = String(score).padStart(6, '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+    // Shield stays rock-solid around 96% (brief dip to 94% then recharges back to 96%)
+    const shieldPct = (clampedT > 11.4 && clampedT < 13.8) ? 94 : 96;
+    shieldEl.textContent = shieldPct + '%';
+    shieldFillEl.style.width = shieldPct + '%';
+
+    // Boss Health Bar visibility & animated damage lag
+    const bossHudAlpha = clampedT < BOSS_ENTER_T
+      ? 0
+      : (clampedT < BOSS_KILL_T + 0.6
+        ? smoothstep(BOSS_ENTER_T, BOSS_ENTER_T + 0.8, clampedT)
+        : 1 - smoothstep(BOSS_KILL_T + 0.6, BOSS_KILL_T + 1.2, clampedT));
+    bossHudEl.style.opacity = bossHudAlpha.toFixed(3);
+    const hpNow = getBossHp(clampedT);
+    const hpLag = getBossHp(Math.max(0, clampedT - 0.32));
+    bossBarFillEl.style.width = (hpNow * 100).toFixed(1) + '%';
+    bossBarLagEl.style.width = (hpLag * 100).toFixed(1) + '%';
+    bossPctEl.textContent = Math.round(hpNow * 100) + '%';
+  }
+
+  window.setDemoTime = function (t) {
+    manualMode = true;
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    renderFrame(Number(t) || 0);
+  };
+
+  const startTs = performance.now();
+  function loop(now) {
+    if (manualMode) return;
+    const t = ((now - startTs) / 1000) % 20;
+    renderFrame(t);
+    rafId = requestAnimationFrame(loop);
+  }
+  renderFrame(0);
+  rafId = requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AERO-1 Matte Titanium Insulated Flask — ATELIER AERO</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --surface: #ffffff;
+      --surface-muted: #eeebe4;
+      --ink: #141413;
+      --ink-secondary: #5c5952;
+      --ink-tertiary: #8a867d;
+      --border: rgba(20, 20, 19, 0.10);
+      --border-strong: rgba(20, 20, 19, 0.24);
+      --accent: #141413;
+      --sage-accent: #4c5e4e;
+      --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    /* Editorial Top Bar */
+    .topbar {
+      height: 60px;
+      padding: 0 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: rgba(246, 244, 239, 0.92);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .brand-mark {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      letter-spacing: 0.22em;
+      font-weight: 500;
+      color: var(--ink);
+      text-transform: uppercase;
+    }
+
+    .nav-center {
+      display: flex;
+      gap: 32px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+    }
+
+    .nav-center a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .nav-center a.active {
+      color: var(--ink);
+      border-bottom: 1px solid var(--ink);
+      padding-bottom: 2px;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .mobile-verified-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.04em;
+      color: var(--ink-secondary);
+    }
+
+    .mobile-verified-pill .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #3d6b47;
+    }
+
+    .bag-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: transparent;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .bag-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: var(--ink);
+      color: var(--surface);
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Main Split PDP Layout */
+    .pdp-shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 28px 40px 36px;
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 48px;
+      align-items: start;
+    }
+
+    /* Left: Studio Product Stage */
+    .studio-column {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .studio-stage {
+      position: relative;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: radial-gradient(circle at 50% 36%, #faf9f6 0%, #eae6de 100%);
+      height: 556px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .studio-meta-top {
+      position: absolute;
+      top: 20px;
+      left: 22px;
+      right: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .studio-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+    }
+
+    .studio-caption-bottom {
+      position: absolute;
+      bottom: 18px;
+      right: 22px;
+      text-align: right;
+      pointer-events: none;
+    }
+
+    .studio-caption-bottom .finish-name {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      color: var(--ink);
+    }
+
+    .studio-caption-bottom .finish-code {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      color: var(--ink-tertiary);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    /* Sleek Mobile Preview Badge (bottom-left of studio stage) */
+    .mobile-preview-card {
+      position: absolute;
+      bottom: 18px;
+      left: 20px;
+      width: 148px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 9px 10px;
+      box-shadow: 0 12px 28px rgba(20, 20, 19, 0.08);
+      backdrop-filter: blur(10px);
+    }
+
+    .mp-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .mp-notch {
+      width: 26px;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--ink);
+      opacity: 0.2;
+    }
+
+    .mp-label {
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-tertiary);
+    }
+
+    .mp-body {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    .mp-swatch-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1px solid rgba(20, 20, 19, 0.18);
+      flex-shrink: 0;
+    }
+
+    .mp-text {
+      min-width: 0;
+    }
+
+    .mp-title {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mp-price {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Trust Specs Strip */
+    .specs-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .spec-cell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 13px;
+    }
+
+    .spec-value {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .spec-label {
+      font-size: 11px;
+      color: var(--ink-tertiary);
+      margin-top: 3px;
+    }
+
+    /* Right: Editorial Buy Box */
+    .buy-column {
+      padding-top: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-tertiary);
+      margin-bottom: 8px;
+    }
+
+    .product-title {
+      font-family: var(--font-serif);
+      font-size: 38px;
+      line-height: 1.1;
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .product-subtitle {
+      margin-top: 12px;
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+      max-width: 48ch;
+    }
+
+    .rating-line {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .stars {
+      letter-spacing: 0.12em;
+      color: var(--ink);
+      font-size: 12px;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      width: 100%;
+    }
+
+    /* Colorway Swatches */
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .control-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-tertiary);
+    }
+
+    .control-value {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .swatch-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .swatch-btn {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--ink);
+    }
+
+    .swatch-btn.active {
+      border-color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--ink);
+      background: #fcfbf9;
+    }
+
+    .swatch-circle {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35), 0 1px 2px rgba(0, 0, 0, 0.15);
+    }
+
+    .swatch-meta {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .swatch-name {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .swatch-finish {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--ink-tertiary);
+      margin-top: 1px;
+    }
+
+    /* Bundle Selector (Cent-Exact Pricing) */
+    .bundle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .bundle-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+      color: var(--ink);
+    }
+
+    .bundle-option.active {
+      border-color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--ink);
+      background: #fcfbf9;
+    }
+
+    .bundle-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .radio-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .bundle-option.active .radio-dot {
+      border-color: var(--ink);
+    }
+
+    .bundle-option.active .radio-dot::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ink);
+    }
+
+    .bundle-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bundle-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .save-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e7ede7;
+      color: #2f4933;
+      font-weight: 600;
+    }
+
+    .bundle-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-tertiary);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bundle-right {
+      text-align: right;
+    }
+
+    .bundle-price {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bundle-compare {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-tertiary);
+      text-decoration: line-through;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Primary CTA */
+    .cta-primary {
+      width: 100%;
+      height: 52px;
+      border: none;
+      border-radius: 10px;
+      background: var(--ink);
+      color: var(--surface);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cta-footnote {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--ink-tertiary);
+      margin-top: -8px;
+    }
+
+    /* Slide-Out Cart Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 20, 19, 0.34);
+      backdrop-filter: blur(4px);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .cart-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 420px;
+      max-width: 92vw;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      box-shadow: -20px 0 60px rgba(20, 20, 19, 0.14);
+      z-index: 100;
+      transform: translateX(100%);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer-head {
+      padding: 22px 26px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-title {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--ink);
+    }
+
+    .drawer-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .shipping-bar {
+      padding: 13px 26px;
+      background: #f6f4ef;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .shipping-text {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 7px;
+    }
+
+    .shipping-track {
+      height: 3px;
+      border-radius: 99px;
+      background: rgba(20, 20, 19, 0.10);
+      overflow: hidden;
+    }
+
+    .shipping-fill {
+      height: 100%;
+      background: #3d6b47;
+      width: 100%;
+    }
+
+    .drawer-items {
+      flex: 1;
+      padding: 24px 26px;
+      overflow-y: auto;
+    }
+
+    .cart-item {
+      display: flex;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cart-thumb {
+      width: 74px;
+      height: 94px;
+      border-radius: 10px;
+      background: #f2f0ea;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .cart-item-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .cart-item-name {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      color: var(--ink);
+    }
+
+    .cart-item-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-tertiary);
+      margin-top: 3px;
+    }
+
+    .cart-item-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+    }
+
+    .qty-pill {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #faf9f6;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cart-item-price {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .drawer-note {
+      margin-top: 18px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #f6f4ef;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--ink-secondary);
+    }
+
+    .drawer-foot {
+      padding: 20px 26px 26px;
+      border-top: 1px solid var(--border);
+      background: #fcfbf9;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      margin-bottom: 8px;
+    }
+
+    .summary-row.total {
+      margin-top: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 16px;
+    }
+
+    .summary-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-row.total .summary-val {
+      font-size: 18px;
+    }
+
+    .drawer-cta {
+      width: 100%;
+      height: 48px;
+      border: none;
+      border-radius: 10px;
+      background: var(--ink);
+      color: var(--surface);
+      font-size: 13.5px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+    }
+
+    @media (max-width: 980px) {
+      .pdp-shell {
+        grid-template-columns: 1fr;
+        padding: 20px;
+        gap: 28px;
+      }
+      .studio-stage {
+        height: 440px;
+      }
+      .specs-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .nav-center {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-mark">Atelier Aero</div>
+    <nav class="nav-center" aria-label="Primary">
+      <a href="#" class="active">Flasks</a>
+      <a href="#">Materials</a>
+      <a href="#">Specs</a>
+      <a href="#">Journal</a>
+    </nav>
+    <div class="nav-right">
+      <div class="mobile-verified-pill">
+        <span class="dot"></span>
+        <span>390PX MOBILE VERIFIED</span>
+      </div>
+      <button class="bag-trigger" id="bagTrigger" onclick="toggleDrawer(true)">
+        <span>Bag</span>
+        <span class="bag-count" id="navBagCount">1</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="pdp-shell">
+    <!-- Left Column: Studio SVG Product Stage + Specs Strip -->
+    <section class="studio-column">
+      <div class="studio-stage" id="studioStage">
+        <div class="studio-meta-top">
+          <span class="studio-tag">SERIES 01 · TI-6AL-4V</span>
+          <span class="studio-tag">500 ML / 16.9 FL OZ</span>
+        </div>
+
+        <!-- High-Craft Custom Inline SVG Studio Render: AERO-1 Matte Titanium Insulated Flask -->
+        <svg id="flaskSvg" viewBox="0 0 420 500" width="380" height="452" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AERO-1 Matte Titanium Insulated Flask studio render">
+          <defs>
+            <!-- Soft studio ambient shadow -->
+            <filter id="softShadow" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="16" />
+            </filter>
+            <filter id="contactShadow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4.5" />
+            </filter>
+            <!-- Subtle bead-blasted matte micro-grain -->
+            <filter id="matteGrain" x="0%" y="0%" width="100%" height="100%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="noise" />
+              <feColorMatrix type="saturate" values="0" in="noise" result="monoNoise" />
+              <feComponentTransfer in="monoNoise" result="softNoise">
+                <feFuncA type="linear" slope="0.045" />
+              </feComponentTransfer>
+              <feComposite in="softNoise" in2="SourceGraphic" operator="in" />
+            </filter>
+
+            <!-- Cylindrical matte body gradient (dynamically updated per colorway) -->
+            <linearGradient id="bodyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop id="bg0" offset="0%" stop-color="#2a2b2e" />
+              <stop id="bg1" offset="18%" stop-color="#191a1c" />
+              <stop id="bg2" offset="38%" stop-color="#3a3c42" />
+              <stop id="bg3" offset="68%" stop-color="#1d1e21" />
+              <stop id="bg4" offset="90%" stop-color="#131416" />
+              <stop id="bg5" offset="100%" stop-color="#282a2e" />
+            </linearGradient>
+
+            <!-- Shoulder chamfer gradient -->
+            <linearGradient id="shoulderGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop id="sg0" offset="0%" stop-color="#35373c" />
+              <stop id="sg1" offset="35%" stop-color="#4c4f57" />
+              <stop id="sg2" offset="72%" stop-color="#202124" />
+              <stop id="sg3" offset="100%" stop-color="#2e3035" />
+            </linearGradient>
+
+            <!-- Precision cap gradient -->
+            <linearGradient id="capGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop id="cg0" offset="0%" stop-color="#232428" />
+              <stop id="cg1" offset="34%" stop-color="#3f4249" />
+              <stop id="cg2" offset="74%" stop-color="#161719" />
+              <stop id="cg3" offset="100%" stop-color="#26282c" />
+            </linearGradient>
+
+            <!-- Subtle vertical studio light falloff -->
+            <linearGradient id="verticalVignette" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.08" />
+              <stop offset="45%" stop-color="#ffffff" stop-opacity="0.0" />
+              <stop offset="88%" stop-color="#000000" stop-opacity="0.14" />
+              <stop offset="100%" stop-color="#000000" stop-opacity="0.28" />
+            </linearGradient>
+
+            <!-- Architectural plinth gradient -->
+            <linearGradient id="plinthGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#e5e1d8" stop-opacity="0.85" />
+              <stop offset="100%" stop-color="#ebe8e1" stop-opacity="0" />
+            </linearGradient>
+
+            <clipPath id="bodyClip">
+              <path d="M138 148 C138 134, 152 126, 158 118 L262 118 C268 126, 282 134, 282 148 L282 406 C282 422, 268 430, 210 430 C152 430, 138 422, 138 406 Z" />
+            </clipPath>
+          </defs>
+
+          <!-- Minimalist architectural stone plinth horizon -->
+          <rect x="30" y="424" width="360" height="58" rx="4" fill="url(#plinthGrad)" />
+          <line x1="64" y1="424" x2="356" y2="424" stroke="rgba(20,20,19,0.08)" stroke-width="1" />
+
+          <!-- Multi-layered studio floor shadows -->
+          <ellipse cx="222" cy="436" rx="92" ry="15" fill="rgba(20,20,19,0.14)" filter="url(#softShadow)" />
+          <ellipse cx="212" cy="430" rx="68" ry="8" fill="rgba(20,20,19,0.26)" filter="url(#contactShadow)" />
+
+          <!-- Subtle recessed titanium carry loop behind cap -->
+          <path d="M174 52 C174 36, 246 36, 246 52" fill="none" stroke="rgba(20,20,19,0.22)" stroke-width="4.5" stroke-linecap="round" />
+
+          <!-- Flush-seam precision anodized cap -->
+          <path d="M158 58 C158 51, 165 48, 210 48 C255 48, 262 51, 262 58 L262 106 L158 106 Z" fill="url(#capGrad)" />
+          <!-- Top bevel specular hairline -->
+          <ellipse cx="210" cy="54" rx="50" ry="5.5" fill="rgba(255,255,255,0.12)" />
+
+          <!-- Micro-knurling precision grip lines on cap -->
+          <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
+            <line x1="166" y1="64" x2="166" y2="98" />
+            <line x1="173" y1="64" x2="173" y2="98" />
+            <line x1="180" y1="64" x2="180" y2="98" />
+            <line x1="187" y1="64" x2="187" y2="98" />
+            <line x1="194" y1="64" x2="194" y2="98" />
+            <line x1="201" y1="64" x2="201" y2="98" />
+            <line x1="208" y1="64" x2="208" y2="98" />
+            <line x1="215" y1="64" x2="215" y2="98" />
+            <line x1="222" y1="64" x2="222" y2="98" />
+            <line x1="229" y1="64" x2="229" y2="98" />
+            <line x1="236" y1="64" x2="236" y2="98" />
+            <line x1="243" y1="64" x2="243" y2="98" />
+            <line x1="250" y1="64" x2="250" y2="98" />
+          </g>
+
+          <!-- Precision silicone seal gasket line -->
+          <rect x="158" y="106" width="104" height="3.5" fill="#101112" opacity="0.85" />
+          <!-- Machined titanium collar ring -->
+          <rect x="158" y="109.5" width="104" height="8.5" fill="url(#shoulderGrad)" />
+
+          <!-- Flask Shoulder & Cylindrical Body -->
+          <path d="M138 148 C138 134, 152 126, 158 118 L262 118 C268 126, 282 134, 282 148 L282 406 C282 422, 268 430, 210 430 C152 430, 138 422, 138 406 Z" fill="url(#bodyGrad)" />
+
+          <!-- Soft studio vertical falloff & rim highlights clipped to body -->
+          <g clip-path="url(#bodyClip)">
+            <rect x="138" y="118" width="144" height="312" fill="url(#verticalVignette)" />
+            <!-- Soft studio softbox reflection strip -->
+            <rect x="174" y="124" width="22" height="304" fill="#ffffff" opacity="0.09" />
+            <rect x="180" y="124" width="6" height="304" fill="#ffffff" opacity="0.07" />
+            <!-- Right rim bounce light -->
+            <rect x="275" y="124" width="4" height="304" fill="#ffffff" opacity="0.11" />
+            <!-- Subtle shoulder highlight arc -->
+            <path d="M142 146 Q210 134 278 146" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1.5" />
+            <!-- Bead-blasted titanium micro-grain overlay -->
+            <rect x="138" y="118" width="144" height="312" fill="#808080" filter="url(#matteGrain)" />
+          </g>
+
+          <!-- Laser-etched minimalist wordmark on lower barrel -->
+          <g id="laserMark" fill="#ffffff" opacity="0.46">
+            <text x="210" y="366" text-anchor="middle" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="11.5" letter-spacing="4.2" font-weight="500">AERO—1</text>
+            <line x1="186" y1="376" x2="234" y2="376" stroke="currentColor" stroke-width="0.7" opacity="0.55" />
+            <text x="210" y="389" text-anchor="middle" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="7.2" letter-spacing="1.8" opacity="0.75">TI-6AL-4V · 500ML</text>
+          </g>
+        </svg>
+
+        <!-- Sleek Mobile Preview Badge -->
+        <div class="mobile-preview-card" aria-label="Mobile responsive preview">
+          <div class="mp-header">
+            <span class="mp-label">MOBILE · 390PX</span>
+            <span class="mp-notch"></span>
+          </div>
+          <div class="mp-body">
+            <div class="mp-swatch-dot" id="mpSwatchDot" style="background:#1f2023;"></div>
+            <div class="mp-text">
+              <div class="mp-title" id="mpTitle">AERO-1 · Obsidian</div>
+              <div class="mp-price" id="mpPrice">1x · $48.00</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="studio-caption-bottom">
+          <div class="finish-name" id="stageFinishName">Obsidian</div>
+          <div class="finish-code" id="stageFinishCode">PVD CARBON MATTE · 01</div>
+        </div>
+      </div>
+
+      <!-- Trust Specs Strip -->
+      <div class="specs-strip">
+        <div class="spec-cell">
+          <div class="spec-value">24H / 12H</div>
+          <div class="spec-label">Cold / Hot Vacuum</div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-value">210 G</div>
+          <div class="spec-label">Dry Weight</div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-value">GRADE 5 TI</div>
+          <div class="spec-label">Zero Metallic Taste</div>
+        </div>
+        <div class="spec-cell">
+          <div class="spec-value">LIFETIME</div>
+          <div class="spec-label">Seal &amp; Vessel Warranty</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Editorial Product Details & Cent-Exact Bundle Buy Box -->
+    <section class="buy-column">
+      <div>
+        <div class="eyebrow">Series 01 · Architectural Drinkware</div>
+        <h1 class="product-title">AERO-1 Matte Titanium Insulated Flask</h1>
+        <p class="product-subtitle">
+          Machined from 0.6 mm Grade 5 titanium with a double-wall vacuum chamber. Chemically inert for pure flavor, 210 g dry weight, and finished in a bead-blasted matte coat that resists fingerprints.
+        </p>
+        <div class="rating-line">
+          <span class="stars">★★★★★</span>
+          <span>4.94 · 618 verified owners</span>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Interactive Colorway Swatches -->
+      <div>
+        <div class="control-header">
+          <span class="control-label">Finish</span>
+          <span class="control-value" id="selectedFinishLabel">Obsidian — Bead-Blasted Carbon PVD</span>
+        </div>
+        <div class="swatch-row" role="radiogroup" aria-label="Select finish">
+          <button class="swatch-btn active" data-color="obsidian" onclick="selectColor('obsidian')">
+            <span class="swatch-circle" style="background: linear-gradient(135deg, #323439, #141517);"></span>
+            <span class="swatch-meta">
+              <span class="swatch-name">Obsidian</span>
+              <span class="swatch-finish">PVD Carbon</span>
+            </span>
+          </button>
+          <button class="swatch-btn" data-color="titanium" onclick="selectColor('titanium')">
+            <span class="swatch-circle" style="background: linear-gradient(135deg, #d8d9dc, #96989e);"></span>
+            <span class="swatch-meta">
+              <span class="swatch-name">Titanium</span>
+              <span class="swatch-finish">Raw Bead-Blast</span>
+            </span>
+          </button>
+          <button class="swatch-btn" data-color="sage" onclick="selectColor('sage')">
+            <span class="swatch-circle" style="background: linear-gradient(135deg, #8b9a8c, #59675a);"></span>
+            <span class="swatch-meta">
+              <span class="swatch-name">Sage</span>
+              <span class="swatch-finish">Mineral Oxide</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Cent-Exact Bundle Selector -->
+      <div>
+        <div class="control-header">
+          <span class="control-label">Bundle Quantity</span>
+          <span class="control-value" id="selectedBundleLabel">Single Flask · $48.00</span>
+        </div>
+        <div class="bundle-list" role="radiogroup" aria-label="Select bundle">
+          <button class="bundle-option active" data-qty="1" onclick="selectBundle(1)">
+            <div class="bundle-left">
+              <span class="radio-dot"></span>
+              <div>
+                <div class="bundle-title-row">
+                  <span class="bundle-title">1x Single Flask</span>
+                </div>
+                <div class="bundle-sub">$48.00 / flask</div>
+              </div>
+            </div>
+            <div class="bundle-right">
+              <div class="bundle-price">$48.00</div>
+            </div>
+          </button>
+
+          <button class="bundle-option" data-qty="2" onclick="selectBundle(2)">
+            <div class="bundle-left">
+              <span class="radio-dot"></span>
+              <div>
+                <div class="bundle-title-row">
+                  <span class="bundle-title">2x Duo Set</span>
+                  <span class="save-badge">Save 10%</span>
+                </div>
+                <div class="bundle-sub">$43.20 / flask · Free Express Dispatch</div>
+              </div>
+            </div>
+            <div class="bundle-right">
+              <div class="bundle-price">$86.40</div>
+              <div class="bundle-compare">$96.00</div>
+            </div>
+          </button>
+
+          <button class="bundle-option" data-qty="3" onclick="selectBundle(3)">
+            <div class="bundle-left">
+              <span class="radio-dot"></span>
+              <div>
+                <div class="bundle-title-row">
+                  <span class="bundle-title">3x Studio Trio</span>
+                  <span class="save-badge">Save 15%</span>
+                </div>
+                <div class="bundle-sub">$40.80 / flask · Free Express Dispatch</div>
+              </div>
+            </div>
+            <div class="bundle-right">
+              <div class="bundle-price">$122.40</div>
+              <div class="bundle-compare">$144.00</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <button class="cta-primary" id="addToBagBtn" onclick="toggleDrawer(true)">
+        <span>Add to Bag</span>
+        <span>—</span>
+        <span id="ctaPrice" style="font-family: var(--font-mono);">$48.00</span>
+      </button>
+
+      <div class="cta-footnote">
+        <span>Dispatches within 24 hours from Portland</span>
+        <span>30-day trial · Free returns</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Slide-Out Cart Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Shopping Bag">
+    <div class="drawer-head">
+      <h2 class="drawer-title">Your Bag (<span id="drawerCount">1</span>)</h2>
+      <button class="drawer-close" onclick="toggleDrawer(false)" aria-label="Close bag">×</button>
+    </div>
+
+    <div class="shipping-bar">
+      <div class="shipping-text">
+        <span id="shippingMsg">Add $27.00 more for complimentary express shipping</span>
+        <span id="shippingPct" style="font-family: var(--font-mono);">64%</span>
+      </div>
+      <div class="shipping-track">
+        <div class="shipping-fill" id="shippingFill" style="width: 64%;"></div>
+      </div>
+    </div>
+
+    <div class="drawer-items">
+      <div class="cart-item">
+        <div class="cart-thumb">
+          <!-- Mini inline SVG synced to selected colorway -->
+          <svg viewBox="0 0 80 110" width="54" height="76" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="27" y="10" width="26" height="14" rx="3" id="miniCap" fill="#232428" />
+            <path d="M21 32 C21 28, 25 26, 27 24 L53 24 C55 26, 59 28, 59 32 L59 94 C59 99, 55 101, 40 101 C25 101, 21 99, 21 94 Z" id="miniBody" fill="#1f2023" />
+            <rect x="30" y="26" width="6" height="72" fill="#ffffff" opacity="0.14" />
+          </svg>
+        </div>
+        <div class="cart-item-info">
+          <div>
+            <div class="cart-item-name">AERO-1 Matte Titanium Flask</div>
+            <div class="cart-item-meta" id="drawerItemMeta">Obsidian · 500 ml · 1x Single Flask</div>
+          </div>
+          <div class="cart-item-bottom">
+            <span class="qty-pill" id="drawerQtyPill">Qty: 1</span>
+            <span class="cart-item-price" id="drawerItemPrice">$48.00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer-note" id="drawerSavingsNote">
+        Precision integer-cent ledger verified. Every flask ships in recyclable molded pulp packaging with a spare silicone gasket.
+      </div>
+    </div>
+
+    <div class="drawer-foot">
+      <div class="summary-row">
+        <span>Bundle Discount</span>
+        <span class="summary-val" id="drawerDiscount">$0.00</span>
+      </div>
+      <div class="summary-row">
+        <span>Express Shipping</span>
+        <span class="summary-val" id="drawerShipping">$6.00</span>
+      </div>
+      <div class="summary-row total">
+        <span>Subtotal</span>
+        <span class="summary-val" id="drawerSubtotal">$48.00</span>
+      </div>
+      <button class="drawer-cta" id="checkoutBtn">Proceed to Checkout — $48.00</button>
+    </div>
+  </aside>
+
+  <script>
+    // Strictly integer-cent pricing (zero floating-point rounding bugs)
+    const UNIT_CENTS = 4800; // $48.00
+    const FREE_SHIP_THRESHOLD_CENTS = 7500; // $75.00
+
+    const BUNDLES = {
+      1: { qty: 1, name: '1x Single Flask', short: 'Single Flask', discountPct: 0, totalCents: 4800 },
+      2: { qty: 2, name: '2x Duo Set', short: 'Duo Set — Save 10%', discountPct: 10, totalCents: 8640 },
+      3: { qty: 3, name: '3x Studio Trio', short: 'Studio Trio — Save 15%', discountPct: 15, totalCents: 12240 }
+    };
+
+    const COLORWAYS = {
+      obsidian: {
+        name: 'Obsidian',
+        subtitle: 'Obsidian — Bead-Blasted Carbon PVD',
+        code: 'PVD CARBON MATTE · 01',
+        stageBg: 'radial-gradient(circle at 50% 36%, #faf9f6 0%, #e9e5dd 100%)',
+        dot: '#1f2023',
+        body: ['#2a2b2e', '#191a1c', '#3c3e45', '#1d1e21', '#131416', '#282a2e'],
+        shoulder: ['#35373c', '#4c4f57', '#202124', '#2e3035'],
+        cap: ['#232428', '#3f4249', '#161719', '#26282c'],
+        laserFill: '#ffffff',
+        laserOpacity: '0.48'
+      },
+      titanium: {
+        name: 'Titanium',
+        subtitle: 'Titanium — Raw Grade 5 Bead-Blasted',
+        code: 'RAW TI-6AL-4V · 02',
+        stageBg: 'radial-gradient(circle at 50% 36%, #fcfcfa 0%, #e7e7e4 100%)',
+        dot: '#a8aaaf',
+        body: ['#9a9ca1', '#888a90', '#d4d6da', '#9c9ea4', '#7b7d83', '#b3b5ba'],
+        shoulder: ['#a6a8ad', '#dcdee2', '#86888e', '#aaacb1'],
+        cap: ['#8c8e94', '#c5c7cc', '#76787e', '#989aa0'],
+        laserFill: '#141413',
+        laserOpacity: '0.52'
+      },
+      sage: {
+        name: 'Sage',
+        subtitle: 'Sage — Architectural Mineral Oxide',
+        code: 'MINERAL OXIDE SAGE · 03',
+        stageBg: 'radial-gradient(circle at 50% 36%, #f8faf7 0%, #e3e8e0 100%)',
+        dot: '#6a7a6c',
+        body: ['#667568', '#556457', '#8fa091', '#5f6e61', '#48564a', '#6d7c6f'],
+        shoulder: ['#728274', '#9cae9e', '#526154', '#69786b'],
+        cap: ['#546256', '#7e8f80', '#435045', '#5a695c'],
+        laserFill: '#f7f8f6',
+        laserOpacity: '0.56'
+      }
+    };
+
+    let state = {
+      color: 'obsidian',
+      qty: 1,
+      drawerProgress: 0 // 0 = closed, 1 = open
+    };
+
+    function formatCents(cents) {
+      const sign = cents < 0 ? '-' : '';
+      const abs = Math.abs(cents);
+      const dollars = Math.floor(abs / 100);
+      const rem = String(abs % 100).padStart(2, '0');
+      return `${sign}$${dollars}.${rem}`;
+    }
+
+    function hexToRgb(hex) {
+      const h = hex.replace('#', '');
+      return [
+        parseInt(h.slice(0, 2), 16),
+        parseInt(h.slice(2, 4), 16),
+        parseInt(h.slice(4, 6), 16)
+      ];
+    }
+
+    function lerpHex(hexA, hexB, t) {
+      const a = hexToRgb(hexA);
+      const b = hexToRgb(hexB);
+      const r = Math.round(a[0] + (b[0] - a[0]) * t);
+      const g = Math.round(a[1] + (b[1] - a[1]) * t);
+      const bl = Math.round(a[2] + (b[2] - a[2]) * t);
+      return `rgb(${r}, ${g}, ${bl})`;
+    }
+
+    function applySvgPalette(colorA, colorB, blend) {
+      const cA = COLORWAYS[colorA];
+      const cB = COLORWAYS[colorB];
+      for (let i = 0; i < 6; i++) {
+        document.getElementById('bg' + i).setAttribute('stop-color', lerpHex(cA.body[i], cB.body[i], blend));
+      }
+      for (let i = 0; i < 4; i++) {
+        document.getElementById('sg' + i).setAttribute('stop-color', lerpHex(cA.shoulder[i], cB.shoulder[i], blend));
+        document.getElementById('cg' + i).setAttribute('stop-color', lerpHex(cA.cap[i], cB.cap[i], blend));
+      }
+      const activeC = blend >= 0.5 ? cB : cA;
+      const laser = document.getElementById('laserMark');
+      laser.setAttribute('fill', activeC.laserFill);
+      laser.setAttribute('opacity', activeC.laserOpacity);
+
+      document.getElementById('miniBody').setAttribute('fill', lerpHex(cA.dot, cB.dot, blend));
+      document.getElementById('miniCap').setAttribute('fill', lerpHex(cA.cap[0], cB.cap[0], blend));
+      document.getElementById('mpSwatchDot').style.background = lerpHex(cA.dot, cB.dot, blend);
+      document.getElementById('studioStage').style.background = activeC.stageBg;
+    }
+
+    function applyDrawerProgress(p) {
+      const clamped = Math.max(0, Math.min(1, p));
+      state.drawerProgress = clamped;
+      const drawer = document.getElementById('cartDrawer');
+      const backdrop = document.getElementById('drawerBackdrop');
+      drawer.style.transform = `translateX(${((1 - clamped) * 100).toFixed(2)}%)`;
+      backdrop.style.opacity = clamped.toFixed(3);
+      backdrop.style.pointerEvents = clamped > 0.05 ? 'auto' : 'none';
+    }
+
+    function renderUI(paletteOverride) {
+      const c = COLORWAYS[state.color];
+      const b = BUNDLES[state.qty];
+      const baseCents = UNIT_CENTS * b.qty;
+      const discountCents = baseCents - b.totalCents;
+      const freeShip = b.totalCents >= FREE_SHIP_THRESHOLD_CENTS;
+
+      // Active swatch & bundle buttons
+      document.querySelectorAll('.swatch-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.color === state.color);
+      });
+      document.querySelectorAll('.bundle-option').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.qty) === state.qty);
+      });
+
+      // Labels & prices
+      document.getElementById('selectedFinishLabel').textContent = c.subtitle;
+      document.getElementById('stageFinishName').textContent = c.name;
+      document.getElementById('stageFinishCode').textContent = c.code;
+      document.getElementById('selectedBundleLabel').textContent = `${b.short} · ${formatCents(b.totalCents)}`;
+      document.getElementById('ctaPrice').textContent = formatCents(b.totalCents);
+      document.getElementById('navBagCount').textContent = String(b.qty);
+
+      // Mobile preview badge
+      document.getElementById('mpTitle').textContent = `AERO-1 · ${c.name}`;
+      document.getElementById('mpPrice').textContent = `${b.qty}x · ${formatCents(b.totalCents)}`;
+
+      // Drawer contents
+      document.getElementById('drawerCount').textContent = String(b.qty);
+      document.getElementById('drawerItemMeta').textContent = `${c.name} · 500 ml · ${b.name}`;
+      document.getElementById('drawerQtyPill').textContent = `Qty: ${b.qty}`;
+      document.getElementById('drawerItemPrice').textContent = formatCents(b.totalCents);
+      document.getElementById('drawerDiscount').textContent = discountCents > 0 ? `-${formatCents(discountCents)}` : '$0.00';
+      document.getElementById('drawerShipping').textContent = freeShip ? 'Complimentary' : '$6.00';
+      document.getElementById('drawerSubtotal').textContent = formatCents(b.totalCents);
+      document.getElementById('checkoutBtn').textContent = `Proceed to Checkout — ${formatCents(b.totalCents)}`;
+
+      const shipPct = Math.min(100, Math.round((b.totalCents / FREE_SHIP_THRESHOLD_CENTS) * 100));
+      document.getElementById('shippingFill').style.width = `${shipPct}%`;
+      document.getElementById('shippingPct').textContent = `${shipPct}%`;
+      document.getElementById('shippingMsg').textContent = freeShip
+        ? 'Complimentary express shipping unlocked'
+        : `Add ${formatCents(FREE_SHIP_THRESHOLD_CENTS - b.totalCents)} more for complimentary express shipping`;
+
+      if (paletteOverride) {
+        applySvgPalette(paletteOverride.from, paletteOverride.to, paletteOverride.blend);
+      } else {
+        applySvgPalette(state.color, state.color, 1);
+      }
+    }
+
+    function selectColor(color) {
+      state.color = color;
+      renderUI();
+    }
+
+    function selectBundle(qty) {
+      state.qty = qty;
+      renderUI();
+    }
+
+    function toggleDrawer(open) {
+      applyDrawerProgress(open ? 1 : 0);
+    }
+
+    function easeOutCubic(x) {
+      const c = Math.max(0, Math.min(1, x));
+      return 1 - Math.pow(1 - c, 3);
+    }
+
+    // Deterministic timeline for video frame rendering (t in seconds 0..20)
+    // 0.0 - 4.5s : Obsidian (1x $48.00)
+    // 4.5 - 9.0s : Smoothly transitions to Titanium (1x $48.00)
+    // 9.0 - 12.2s: Smoothly transitions to Sage (1x $48.00)
+    // 12.2 - 15.0s: Selects 2x Duo Set ($86.40 — Save 10%)
+    // 15.0 - 20.0s: Slides open sleek cart drawer showing exact $86.40 total
+    window.setDemoTime = function(t) {
+      const time = Math.max(0, Math.min(20, Number(t) || 0));
+      let paletteOverride = null;
+
+      if (time < 4.5) {
+        state.color = 'obsidian';
+        state.qty = 1;
+      } else if (time < 5.1) {
+        state.color = 'titanium';
+        state.qty = 1;
+        paletteOverride = { from: 'obsidian', to: 'titanium', blend: easeOutCubic((time - 4.5) / 0.6) };
+      } else if (time < 9.0) {
+        state.color = 'titanium';
+        state.qty = 1;
+      } else if (time < 9.6) {
+        state.color = 'sage';
+        state.qty = 1;
+        paletteOverride = { from: 'titanium', to: 'sage', blend: easeOutCubic((time - 9.0) / 0.6) };
+      } else if (time < 12.2) {
+        state.color = 'sage';
+        state.qty = 1;
+      } else {
+        state.color = 'sage';
+        state.qty = 2;
+      }
+
+      if (time < 15.0) {
+        applyDrawerProgress(0);
+      } else {
+        const drawerT = easeOutCubic((time - 15.0) / 0.85);
+        applyDrawerProgress(drawerT);
+      }
+
+      renderUI(paletteOverride);
+    };
+
+    // Initial render
+    renderUI();
+  </script>
+</body>
+</html>

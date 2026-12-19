@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GemHive OS — Browser Desktop</title>
+<style>
+  :root {
+    --bg-deep: #05070e;
+    --glass-bg: rgba(15, 19, 32, 0.72);
+    --glass-bg-strong: rgba(13, 17, 29, 0.84);
+    --glass-border: rgba(255, 255, 255, 0.10);
+    --glass-border-focus: rgba(129, 140, 248, 0.42);
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --accent-indigo: #818cf8;
+    --accent-cyan: #38bdf8;
+    --accent-emerald: #34d399;
+    --accent-violet: #a78bfa;
+    --accent-amber: #fbbf24;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  /* Deep Midnight Mesh Wallpaper */
+  .wallpaper {
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 68% 58% at 18% 22%, rgba(79, 70, 229, 0.28) 0%, transparent 65%),
+      radial-gradient(ellipse 56% 52% at 84% 18%, rgba(14, 165, 233, 0.20) 0%, transparent 62%),
+      radial-gradient(ellipse 62% 55% at 75% 84%, rgba(124, 58, 237, 0.22) 0%, transparent 64%),
+      radial-gradient(ellipse 50% 45% at 24% 82%, rgba(16, 185, 129, 0.14) 0%, transparent 60%),
+      linear-gradient(160deg, #04060d 0%, #090d1c 48%, #070a15 100%);
+    z-index: 0;
+  }
+
+  .wallpaper-grid {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(circle at 50% 45%, black 35%, transparent 90%);
+    -webkit-mask-image: radial-gradient(circle at 50% 45%, black 35%, transparent 90%);
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  /* Top Frosted-Glass Menu Bar */
+  .menubar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 36px;
+    padding: 0 16px;
+    background: rgba(10, 13, 24, 0.68);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 1000;
+    font-size: 12.5px;
+  }
+
+  .menubar-left, .menubar-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .os-brand {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: #fff;
+  }
+
+  .os-logo {
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .menu-app-name {
+    font-weight: 600;
+    color: #e2e8f0;
+    padding-left: 4px;
+  }
+
+  .menu-item {
+    color: var(--text-secondary);
+    cursor: default;
+    transition: color 0.15s ease;
+  }
+
+  .menu-item:hover {
+    color: #fff;
+  }
+
+  .menubar-center {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+  }
+
+  .menubar-center .branch-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent-indigo);
+    box-shadow: 0 0 8px var(--accent-indigo);
+  }
+
+  .gemhive-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(52, 211, 153, 0.32);
+    color: #6ee7b7;
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  .pulse-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.9);
+  }
+
+  .status-icon {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #cbd5e1;
+    font-size: 12px;
+  }
+
+  .menubar-clock {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: #f8fafc;
+    min-width: 64px;
+    text-align: right;
+  }
+
+  /* Desktop Stage */
+  .desktop {
+    position: fixed;
+    top: 36px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+  }
+
+  /* Glassmorphic Window Base */
+  .window {
+    position: absolute;
+    background: var(--glass-bg);
+    backdrop-filter: blur(28px) saturate(165%);
+    -webkit-backdrop-filter: blur(28px) saturate(165%);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    box-shadow:
+      0 18px 48px rgba(0, 0, 0, 0.52),
+      0 2px 10px rgba(0, 0, 0, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition:
+      box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.35s ease;
+    opacity: 0.92;
+  }
+
+  .window.focused {
+    background: var(--glass-bg-strong);
+    border-color: var(--glass-border-focus);
+    box-shadow:
+      0 28px 72px rgba(0, 0, 0, 0.68),
+      0 0 0 1px rgba(129, 140, 248, 0.22),
+      0 0 36px rgba(99, 102, 241, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    transform: translateY(-2px) scale(1.006);
+    opacity: 1;
+  }
+
+  .window-titlebar {
+    height: 38px;
+    padding: 0 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: grab;
+    flex-shrink: 0;
+  }
+
+  .window-titlebar:active {
+    cursor: grabbing;
+  }
+
+  .traffic-lights {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .tl {
+    width: 11.5px;
+    height: 11.5px;
+    border-radius: 50%;
+    position: relative;
+  }
+
+  .tl.red { background: #ff5f56; box-shadow: 0 0 6px rgba(255, 95, 86, 0.35); }
+  .tl.yellow { background: #ffbd2e; box-shadow: 0 0 6px rgba(255, 189, 46, 0.35); }
+  .tl.green { background: #27c93f; box-shadow: 0 0 6px rgba(39, 201, 63, 0.35); }
+
+  .window:not(.focused) .tl {
+    opacity: 0.5;
+    box-shadow: none;
+  }
+
+  .window-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #cbd5e1;
+    letter-spacing: 0.01em;
+  }
+
+  .window.focused .window-title {
+    color: #f8fafc;
+  }
+
+  .window-pill {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-secondary);
+  }
+
+  /* =========================================================
+     WINDOW 1: TERMINAL (Left-Center)
+     ========================================================= */
+  #win-terminal {
+    top: 34px;
+    left: 3.2%;
+    width: min(630px, 50vw);
+    height: min(468px, 68vh);
+    z-index: 30;
+  }
+
+  .terminal-body {
+    flex: 1;
+    padding: 16px 18px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.62;
+    color: #e2e8f0;
+    background: rgba(7, 10, 18, 0.65);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .term-cmd-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .prompt-user {
+    color: var(--accent-cyan);
+    font-weight: 600;
+  }
+
+  .prompt-sep {
+    color: var(--text-muted);
+  }
+
+  .prompt-path {
+    color: var(--accent-violet);
+  }
+
+  .prompt-arrow {
+    color: var(--accent-emerald);
+    font-weight: 700;
+  }
+
+  .cmd-text {
+    color: #f8fafc;
+    font-weight: 500;
+  }
+
+  .cursor {
+    display: inline-block;
+    width: 7px;
+    height: 14px;
+    background: var(--accent-indigo);
+    vertical-align: middle;
+    margin-left: 2px;
+    border-radius: 1px;
+  }
+
+  .term-header-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 11px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    background: linear-gradient(90deg, rgba(99, 102, 241, 0.14), rgba(56, 189, 248, 0.08));
+    border: 1px solid rgba(129, 140, 248, 0.22);
+    font-size: 11.5px;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .term-header-banner.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .term-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .term-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 9px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    opacity: 0;
+    transform: translateY(5px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .term-row.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .term-row-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .step-idx {
+    color: var(--text-muted);
+    font-size: 11px;
+  }
+
+  .step-role {
+    color: var(--accent-indigo);
+    font-weight: 600;
+    min-width: 78px;
+  }
+
+  .step-desc {
+    color: #cbd5e1;
+  }
+
+  .term-row-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .step-ms {
+    color: var(--text-muted);
+    font-size: 11px;
+  }
+
+  .pass-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1.5px 8px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(52, 211, 153, 0.42);
+    color: #34d399;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    box-shadow: 0 0 10px rgba(52, 211, 153, 0.14);
+  }
+
+  .term-progress-wrap {
+    margin-top: 10px;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  .term-progress-wrap.visible {
+    opacity: 1;
+  }
+
+  .term-progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-bottom: 5px;
+  }
+
+  .term-progress-track {
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+
+  .term-progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #818cf8, #38bdf8, #34d399);
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.5);
+  }
+
+  .term-summary {
+    margin-top: auto;
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: rgba(16, 185, 129, 0.09);
+    border: 1px solid rgba(52, 211, 153, 0.30);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    opacity: 0;
+    transform: translateY(5px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+
+  .term-summary.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .term-summary-title {
+    color: #6ee7b7;
+    font-weight: 600;
+    font-size: 12px;
+  }
+
+  .term-summary-sub {
+    color: #94a3b8;
+    font-size: 11px;
+    margin-top: 2px;
+  }
+
+  /* =========================================================
+     WINDOW 2: SYSTEM MONITOR (Top-Right)
+     ========================================================= */
+  #win-sysmon {
+    top: 24px;
+    right: 3.2%;
+    width: min(440px, 37vw);
+    height: min(262px, 38vh);
+    z-index: 20;
+  }
+
+  .sysmon-body {
+    flex: 1;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .metric-card {
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .metric-label {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+  }
+
+  .metric-val {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 700;
+    color: #f8fafc;
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+  }
+
+  .metric-val.cache {
+    color: var(--accent-emerald);
+  }
+
+  .metric-val.cpu {
+    color: var(--accent-cyan);
+  }
+
+  .metric-delta {
+    font-size: 10px;
+    font-weight: 500;
+    color: #6ee7b7;
+  }
+
+  .sparkline-panel {
+    flex: 1;
+    border-radius: 10px;
+    background: rgba(5, 8, 16, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    padding: 8px 10px 6px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    min-height: 98px;
+  }
+
+  .sparkline-legend {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10.5px;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+  }
+
+  .legend-items {
+    display: flex;
+    gap: 12px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .legend-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  .sparkline-svg {
+    width: 100%;
+    flex: 1;
+    overflow: visible;
+  }
+
+  .sysmon-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+  }
+
+  /* =========================================================
+     WINDOW 3: FILE EXPLORER (Bottom-Right)
+     ========================================================= */
+  #win-files {
+    bottom: 92px;
+    right: 4.5%;
+    width: min(510px, 42vw);
+    height: min(302px, 43vh);
+    z-index: 25;
+  }
+
+  .explorer-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 138px 1fr;
+    overflow: hidden;
+  }
+
+  .explorer-sidebar {
+    background: rgba(8, 11, 20, 0.55);
+    border-right: 1px solid rgba(255, 255, 255, 0.07);
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .sidebar-section {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    padding: 4px 8px;
+    margin-top: 4px;
+  }
+
+  .sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 7px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+
+  .sidebar-item.active {
+    background: rgba(129, 140, 248, 0.16);
+    color: #e0e7ff;
+    font-weight: 500;
+  }
+
+  .explorer-main {
+    display: flex;
+    flex-direction: column;
+    background: rgba(12, 16, 28, 0.35);
+    overflow: hidden;
+  }
+
+  .explorer-pathbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    font-size: 11.5px;
+    font-family: var(--font-mono);
+    color: var(--text-secondary);
+  }
+
+  .explorer-list {
+    flex: 1;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    overflow: hidden;
+  }
+
+  .file-row {
+    display: grid;
+    grid-template-columns: 24px 1fr 72px 66px;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    color: #e2e8f0;
+    border: 1px solid transparent;
+    transition: background 0.2s ease, border-color 0.2s ease;
+    cursor: pointer;
+  }
+
+  .file-row:hover {
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .file-row.selected {
+    background: rgba(99, 102, 241, 0.18);
+    border-color: rgba(129, 140, 248, 0.35);
+    color: #ffffff;
+  }
+
+  .file-name {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .file-kind {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: right;
+  }
+
+  .file-size {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+    text-align: right;
+  }
+
+  .explorer-statusbar {
+    padding: 6px 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* =========================================================
+     SLEEK BOTTOM DOCK
+     ========================================================= */
+  .dock-wrap {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 900;
+  }
+
+  .dock {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border-radius: 20px;
+    background: rgba(14, 18, 32, 0.72);
+    backdrop-filter: blur(26px) saturate(180%);
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow:
+      0 18px 42px rgba(0, 0, 0, 0.58),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  .dock-item {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .dock-item:hover {
+    transform: translateY(-5px) scale(1.08);
+  }
+
+  .dock-item.focused-app {
+    transform: translateY(-3px) scale(1.05);
+    border-color: rgba(255, 255, 255, 0.32);
+  }
+
+  .dock-item.open::after {
+    content: "";
+    position: absolute;
+    bottom: -6px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #94a3b8;
+  }
+
+  .dock-item.focused-app::after {
+    width: 14px;
+    border-radius: 999px;
+    background: var(--accent-indigo);
+    box-shadow: 0 0 8px var(--accent-indigo);
+  }
+
+  .dock-sep {
+    width: 1px;
+    height: 28px;
+    background: rgba(255, 255, 255, 0.10);
+    margin: 0 2px;
+  }
+
+  .icon-term {
+    background: linear-gradient(145deg, #1e293b, #0f172a);
+    box-shadow: 0 6px 16px rgba(56, 189, 248, 0.22);
+  }
+  .icon-files {
+    background: linear-gradient(145deg, #312e81, #1e1b4b);
+    box-shadow: 0 6px 16px rgba(129, 140, 248, 0.28);
+  }
+  .icon-sysmon {
+    background: linear-gradient(145deg, #064e3b, #022c22);
+    box-shadow: 0 6px 16px rgba(52, 211, 153, 0.26);
+  }
+  .icon-swarm {
+    background: linear-gradient(145deg, #4c1d95, #2e1065);
+    box-shadow: 0 6px 16px rgba(167, 139, 250, 0.28);
+  }
+  .icon-code {
+    background: linear-gradient(145deg, #0c4a6e, #082f49);
+    box-shadow: 0 6px 16px rgba(56, 189, 248, 0.22);
+  }
+  .icon-settings {
+    background: linear-gradient(145deg, #334155, #1e293b);
+    box-shadow: 0 6px 16px rgba(148, 163, 184, 0.18);
+  }
+</style>
+</head>
+<body>
+  <div class="wallpaper"></div>
+  <div class="wallpaper-grid"></div>
+
+  <!-- Top Frosted-Glass Menu Bar -->
+  <header class="menubar">
+    <div class="menubar-left">
+      <div class="os-brand">
+        <span class="os-logo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <polygon points="12,2 21,7 21,17 12,22 3,17 3,7" stroke="#818cf8" stroke-width="2" fill="rgba(129,140,248,0.22)"/>
+            <circle cx="12" cy="12" r="3" fill="#38bdf8"/>
+          </svg>
+        </span>
+        <span>GemHive OS</span>
+      </div>
+      <span class="menu-app-name" id="menubar-app">Terminal</span>
+      <span class="menu-item">File</span>
+      <span class="menu-item">Workspace</span>
+      <span class="menu-item">Swarm</span>
+      <span class="menu-item">Window</span>
+    </div>
+
+    <div class="menubar-center">
+      <span class="branch-dot"></span>
+      <span>gemini-protocol · main</span>
+    </div>
+
+    <div class="menubar-right">
+      <div class="gemhive-badge">
+        <span class="pulse-dot"></span>
+        <span>GemHive · Active</span>
+      </div>
+
+      <!-- Wi-Fi Icon -->
+      <div class="status-icon" title="Wi-Fi Connected">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+          <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+          <circle cx="12" cy="19.5" r="1.2" fill="currentColor" stroke="none"/>
+        </svg>
+      </div>
+
+      <!-- Battery Icon -->
+      <div class="status-icon" title="Battery 98%">
+        <span>98%</span>
+        <svg width="20" height="13" viewBox="0 0 24 14" fill="none">
+          <rect x="1" y="1.5" width="19" height="11" rx="2.5" stroke="#cbd5e1" stroke-width="1.5"/>
+          <rect x="3.2" y="3.6" width="14.5" height="6.8" rx="1.2" fill="#34d399"/>
+          <path d="M22 4.8v4.4" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <!-- Clock -->
+      <div class="menubar-clock" id="menubar-clock">14:20:00</div>
+    </div>
+  </header>
+
+  <!-- Desktop Stage -->
+  <main class="desktop" id="desktop">
+
+    <!-- Window 1: Terminal -->
+    <section class="window focused" id="win-terminal" data-app="Terminal" data-dock="dock-term">
+      <div class="window-titlebar">
+        <div class="traffic-lights">
+          <span class="tl red"></span>
+          <span class="tl yellow"></span>
+          <span class="tl green"></span>
+        </div>
+        <div class="window-title">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 17 10 11 4 5"/>
+            <line x1="12" y1="19" x2="20" y2="19"/>
+          </svg>
+          <span>Terminal — gemhive-cli</span>
+        </div>
+        <span class="window-pill">zsh · 12 agents</span>
+      </div>
+
+      <div class="terminal-body">
+        <div class="term-cmd-line">
+          <span class="prompt-user">sabir</span><span class="prompt-sep">@</span><span class="prompt-path">gemhive</span>
+          <span class="prompt-arrow">❯</span>
+          <span class="cmd-text" id="term-typed"></span><span class="cursor" id="term-cursor"></span>
+        </div>
+
+        <div class="term-header-banner" id="term-banner">
+          <span style="color:#e0e7ff;font-weight:600;">GEMHIVE WORKFLOW AUDIT · v4.2</span>
+          <span style="color:#38bdf8;">Swarm: Max-12 · Virtual Wall ON</span>
+        </div>
+
+        <div class="term-rows">
+          <div class="term-row" id="audit-row-1">
+            <div class="term-row-left">
+              <span class="step-idx">01</span>
+              <span class="step-role">Architect</span>
+              <span class="step-desc">Window compositor &amp; z-index graph</span>
+            </div>
+            <div class="term-row-right">
+              <span class="step-ms">118ms</span>
+              <span class="pass-badge">✓ PASS</span>
+            </div>
+          </div>
+
+          <div class="term-row" id="audit-row-2">
+            <div class="term-row-left">
+              <span class="step-idx">02</span>
+              <span class="step-role">UI/Design</span>
+              <span class="step-desc">Glassmorphism, contrast &amp; dock physics</span>
+            </div>
+            <div class="term-row-right">
+              <span class="step-ms">142ms</span>
+              <span class="pass-badge">✓ PASS</span>
+            </div>
+          </div>
+
+          <div class="term-row" id="audit-row-3">
+            <div class="term-row-left">
+              <span class="step-idx">03</span>
+              <span class="step-role">Telemetry</span>
+              <span class="step-desc">SVG sparkline &amp; 85.10% cache hit sync</span>
+            </div>
+            <div class="term-row-right">
+              <span class="step-ms">96ms</span>
+              <span class="pass-badge">✓ PASS</span>
+            </div>
+          </div>
+
+          <div class="term-row" id="audit-row-4">
+            <div class="term-row-left">
+              <span class="step-idx">04</span>
+              <span class="step-role">Security</span>
+              <span class="step-desc">Zero external deps &amp; sandboxed state</span>
+            </div>
+            <div class="term-row-right">
+              <span class="step-ms">84ms</span>
+              <span class="pass-badge">✓ PASS</span>
+            </div>
+          </div>
+
+          <div class="term-row" id="audit-row-5">
+            <div class="term-row-left">
+              <span class="step-idx">05</span>
+              <span class="step-role">Judge</span>
+              <span class="step-desc">Anti-slop finality · 10/10 criteria</span>
+            </div>
+            <div class="term-row-right">
+              <span class="step-ms">204ms</span>
+              <span class="pass-badge">✓ PASS</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="term-progress-wrap" id="term-progress-wrap">
+          <div class="term-progress-meta">
+            <span id="term-progress-label">Running verification pipeline...</span>
+            <span id="term-progress-pct">0%</span>
+          </div>
+          <div class="term-progress-track">
+            <div class="term-progress-fill" id="term-progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="term-summary" id="term-summary">
+          <div>
+            <div class="term-summary-title">AUDIT COMPLETE · 10/10 CRITERIA PASSED</div>
+            <div class="term-summary-sub">Score: 98.4 / 100 · Cache Hit: 85.10% · 0 regressions</div>
+          </div>
+          <span class="pass-badge" style="padding: 4px 10px; font-size: 11px;">SHIP READY</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Window 2: System Monitor -->
+    <section class="window" id="win-sysmon" data-app="System Monitor" data-dock="dock-sysmon">
+      <div class="window-titlebar">
+        <div class="traffic-lights">
+          <span class="tl red"></span>
+          <span class="tl yellow"></span>
+          <span class="tl green"></span>
+        </div>
+        <div class="window-title">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+          <span>System Monitor</span>
+        </div>
+        <span class="window-pill">60 Hz</span>
+      </div>
+
+      <div class="sysmon-body">
+        <div class="metric-grid">
+          <div class="metric-card">
+            <div class="metric-label">Cache Hit</div>
+            <div class="metric-val cache">
+              <span id="metric-cache">85.10%</span>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">CPU Load</div>
+            <div class="metric-val cpu">
+              <span id="metric-cpu">28.4%</span>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Memory</div>
+            <div class="metric-val">
+              <span>4.2</span><span class="metric-delta" style="color:#94a3b8;">GB</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sparkline-panel">
+          <div class="sparkline-legend">
+            <div class="legend-items">
+              <span class="legend-item">
+                <span class="legend-dot" style="background:#34d399;box-shadow:0 0 6px #34d399;"></span>
+                Cache Hit (85.10%)
+              </span>
+              <span class="legend-item">
+                <span class="legend-dot" style="background:#38bdf8;box-shadow:0 0 6px #38bdf8;"></span>
+                CPU Load
+              </span>
+            </div>
+            <span style="font-family:var(--font-mono);color:#64748b;">LIVE</span>
+          </div>
+
+          <svg class="sparkline-svg" viewBox="0 0 380 86" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="grad-cache" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#34d399" stop-opacity="0.34"/>
+                <stop offset="100%" stop-color="#34d399" stop-opacity="0.0"/>
+              </linearGradient>
+              <linearGradient id="grad-cpu" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.0"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Subtle horizontal gridlines -->
+            <line x1="0" y1="18" x2="380" y2="18" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4"/>
+            <line x1="0" y1="44" x2="380" y2="44" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4"/>
+            <line x1="0" y1="70" x2="380" y2="70" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4"/>
+
+            <!-- Area fills -->
+            <path id="cache-area" d="" fill="url(#grad-cache)"/>
+            <path id="cpu-area" d="" fill="url(#grad-cpu)"/>
+
+            <!-- Lines -->
+            <path id="cache-line" d="" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path id="cpu-line" d="" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+            <!-- Live leading dots -->
+            <circle id="cache-dot-halo" cx="372" cy="18" r="6" fill="rgba(52,211,153,0.28)"/>
+            <circle id="cache-dot" cx="372" cy="18" r="3" fill="#34d399"/>
+            <circle id="cpu-dot-halo" cx="372" cy="54" r="5.5" fill="rgba(56,189,248,0.25)"/>
+            <circle id="cpu-dot" cx="372" cy="54" r="2.8" fill="#38bdf8"/>
+          </svg>
+        </div>
+
+        <div class="sysmon-footer">
+          <span>SWARM: 12/12 NODES</span>
+          <span style="color:#34d399;">THROUGHPUT: 1.42k tok/s</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Window 3: File Explorer -->
+    <section class="window" id="win-files" data-app="File Explorer" data-dock="dock-files">
+      <div class="window-titlebar">
+        <div class="traffic-lights">
+          <span class="tl red"></span>
+          <span class="tl yellow"></span>
+          <span class="tl green"></span>
+        </div>
+        <div class="window-title">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span>File Explorer — gemini-protocol</span>
+        </div>
+        <span class="window-pill">6 items</span>
+      </div>
+
+      <div class="explorer-body">
+        <aside class="explorer-sidebar">
+          <div class="sidebar-section">Favorites</div>
+          <div class="sidebar-item active">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            </svg>
+            Workspace
+          </div>
+          <div class="sidebar-item">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+              <polyline points="2 17 12 22 22 17"/>
+            </svg>
+            Swarm Runs
+          </div>
+          <div class="sidebar-item">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            Audit Logs
+          </div>
+
+          <div class="sidebar-section">Tags</div>
+          <div class="sidebar-item">
+            <span style="width:8px;height:8px;border-radius:50%;background:#34d399;"></span>
+            Verified
+          </div>
+          <div class="sidebar-item">
+            <span style="width:8px;height:8px;border-radius:50%;background:#818cf8;"></span>
+            Core Spec
+          </div>
+        </aside>
+
+        <div class="explorer-main">
+          <div class="explorer-pathbar">
+            <span>~/Projects/gemini-protocol</span>
+            <span style="color:#6ee7b7;">● synced</span>
+          </div>
+
+          <div class="explorer-list" id="file-list">
+            <div class="file-row selected" data-file="gemhive.md">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+                <line x1="16" y1="17" x2="8" y2="17"/>
+              </svg>
+              <span class="file-name">gemhive.md</span>
+              <span class="file-kind">Markdown</span>
+              <span class="file-size">18.4 KB</span>
+            </div>
+
+            <div class="file-row" data-file="workflow-config.yaml">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+              <span class="file-name">workflow-config.yaml</span>
+              <span class="file-kind">YAML</span>
+              <span class="file-size">4.2 KB</span>
+            </div>
+
+            <div class="file-row" data-file="runner/">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="rgba(129,140,248,0.22)" stroke="#818cf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+              </svg>
+              <span class="file-name">runner/</span>
+              <span class="file-kind">Folder</span>
+              <span class="file-size">14 files</span>
+            </div>
+
+            <div class="file-row" data-file="prompts/">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="rgba(167,139,250,0.22)" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+              </svg>
+              <span class="file-name">prompts/</span>
+              <span class="file-kind">Folder</span>
+              <span class="file-size">13 roles</span>
+            </div>
+
+            <div class="file-row" data-file="audit-report.json">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <polyline points="9 15 11 17 15 13"/>
+              </svg>
+              <span class="file-name">audit-report.json</span>
+              <span class="file-kind">JSON</span>
+              <span class="file-size">9.6 KB</span>
+            </div>
+          </div>
+
+          <div class="explorer-statusbar">
+            <span id="explorer-selected-label">Selected: gemhive.md</span>
+            <span>Read/Write · UTF-8</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Sleek Bottom Dock -->
+  <div class="dock-wrap">
+    <nav class="dock" aria-label="Application Dock">
+      <div class="dock-item icon-term open focused-app" id="dock-term" data-target="win-terminal" title="Terminal">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="4 17 10 11 4 5"/>
+          <line x1="12" y1="19" x2="20" y2="19"/>
+        </svg>
+      </div>
+
+      <div class="dock-item icon-files open" id="dock-files" data-target="win-files" title="File Explorer">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="rgba(129,140,248,0.22)" stroke="#a5b4fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+        </svg>
+      </div>
+
+      <div class="dock-item icon-sysmon open" id="dock-sysmon" data-target="win-sysmon" title="System Monitor">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+        </svg>
+      </div>
+
+      <div class="dock-sep"></div>
+
+      <div class="dock-item icon-swarm" title="GemHive Swarm">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="2">
+          <polygon points="12,2 21,7 21,17 12,22 3,17 3,7"/>
+          <circle cx="12" cy="12" r="2.8" fill="#c4b5fd"/>
+        </svg>
+      </div>
+
+      <div class="dock-item icon-code" title="Editor">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="16 18 22 12 16 6"/>
+          <polyline points="8 6 2 12 8 18"/>
+        </svg>
+      </div>
+
+      <div class="dock-item icon-settings" title="Settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      const windows = {
+        terminal: document.getElementById('win-terminal'),
+        files: document.getElementById('win-files'),
+        sysmon: document.getElementById('win-sysmon')
+      };
+
+      const dockItems = {
+        terminal: document.getElementById('dock-term'),
+        files: document.getElementById('dock-files'),
+        sysmon: document.getElementById('dock-sysmon')
+      };
+
+      const menubarApp = document.getElementById('menubar-app');
+      const menubarClock = document.getElementById('menubar-clock');
+      const termTyped = document.getElementById('term-typed');
+      const termCursor = document.getElementById('term-cursor');
+      const termBanner = document.getElementById('term-banner');
+      const termProgressWrap = document.getElementById('term-progress-wrap');
+      const termProgressFill = document.getElementById('term-progress-fill');
+      const termProgressPct = document.getElementById('term-progress-pct');
+      const termProgressLabel = document.getElementById('term-progress-label');
+      const termSummary = document.getElementById('term-summary');
+      const auditRows = [
+        document.getElementById('audit-row-1'),
+        document.getElementById('audit-row-2'),
+        document.getElementById('audit-row-3'),
+        document.getElementById('audit-row-4'),
+        document.getElementById('audit-row-5')
+      ];
+
+      const fileRows = Array.from(document.querySelectorAll('#file-list .file-row'));
+      const explorerSelectedLabel = document.getElementById('explorer-selected-label');
+
+      const cacheLine = document.getElementById('cache-line');
+      const cacheArea = document.getElementById('cache-area');
+      const cpuLine = document.getElementById('cpu-line');
+      const cpuArea = document.getElementById('cpu-area');
+      const cacheDot = document.getElementById('cache-dot');
+      const cacheDotHalo = document.getElementById('cache-dot-halo');
+      const cpuDot = document.getElementById('cpu-dot');
+      const cpuDotHalo = document.getElementById('cpu-dot-halo');
+      const metricCache = document.getElementById('metric-cache');
+      const metricCpu = document.getElementById('metric-cpu');
+
+      const CMD_STRING = 'gemhive --workflow audit';
+      let currentFocus = 'terminal';
+      let zCounter = 40;
+      let deterministicMode = false;
+      let rafId = null;
+
+      function focusWindow(key) {
+        if (!windows[key]) return;
+        currentFocus = key;
+        zCounter += 1;
+
+        Object.keys(windows).forEach(function (k) {
+          const isTarget = k === key;
+          windows[k].classList.toggle('focused', isTarget);
+          if (isTarget) {
+            windows[k].style.zIndex = String(zCounter);
+          }
+          if (dockItems[k]) {
+            dockItems[k].classList.toggle('focused-app', isTarget);
+          }
+        });
+
+        menubarApp.textContent = windows[key].getAttribute('data-app') || 'GemHive OS';
+      }
+
+      // Interactive window focus & dragging
+      Object.keys(windows).forEach(function (key) {
+        const win = windows[key];
+        win.addEventListener('mousedown', function () {
+          focusWindow(key);
+        });
+
+        const bar = win.querySelector('.window-titlebar');
+        let dragging = false;
+        let offsetX = 0;
+        let offsetY = 0;
+
+        bar.addEventListener('mousedown', function (e) {
+          dragging = true;
+          const rect = win.getBoundingClientRect();
+          offsetX = e.clientX - rect.left;
+          offsetY = e.clientY - rect.top;
+          win.style.right = 'auto';
+          win.style.bottom = 'auto';
+          win.style.left = rect.left + 'px';
+          win.style.top = (rect.top - 36) + 'px';
+        });
+
+        window.addEventListener('mousemove', function (e) {
+          if (!dragging) return;
+          const nextLeft = Math.max(8, Math.min(window.innerWidth - 120, e.clientX - offsetX));
+          const nextTop = Math.max(8, Math.min(window.innerHeight - 120, e.clientY - offsetY - 36));
+          win.style.left = nextLeft + 'px';
+          win.style.top = nextTop + 'px';
+        });
+
+        window.addEventListener('mouseup', function () {
+          dragging = false;
+        });
+      });
+
+      // Interactive dock clicks
+      Object.keys(dockItems).forEach(function (key) {
+        dockItems[key].addEventListener('click', function () {
+          focusWindow(key);
+        });
+      });
+
+      // Interactive file selection
+      function selectFileIndex(idx) {
+        const safeIdx = Math.max(0, Math.min(fileRows.length - 1, idx));
+        fileRows.forEach(function (row, i) {
+          row.classList.toggle('selected', i === safeIdx);
+        });
+        const name = fileRows[safeIdx].getAttribute('data-file') || 'gemhive.md';
+        explorerSelectedLabel.textContent = 'Selected: ' + name;
+      }
+
+      fileRows.forEach(function (row, idx) {
+        row.addEventListener('click', function () {
+          selectFileIndex(idx);
+          focusWindow('files');
+        });
+      });
+
+      // Deterministic sparkline renderer
+      function renderSparklines(t) {
+        const points = 38;
+        const width = 372;
+        const height = 84;
+        const cacheCoords = [];
+        const cpuCoords = [];
+
+        for (let i = 0; i <= points; i++) {
+          const x = (i / points) * width;
+          const phase = t * 1.65 + i * 0.24;
+
+          // Cache Hit stays smoothly in the 82%..88% band, anchored around 85.10%
+          const cacheVal = 85.1 + Math.sin(phase * 0.85) * 2.1 + Math.cos(phase * 1.45) * 1.1;
+          const cacheY = height - ((cacheVal - 15) / 85) * (height - 10) - 4;
+          cacheCoords.push([x, Math.max(7, Math.min(height - 6, cacheY))]);
+
+          // CPU Load waves cleanly between 22%..44%
+          const cpuVal = 31 + Math.sin(phase * 1.2 + 1.1) * 7.5 + Math.cos(phase * 2.1) * 3.8;
+          const cpuY = height - (cpuVal / 100) * (height - 10) - 4;
+          cpuCoords.push([x, Math.max(18, Math.min(height - 6, cpuY))]);
+        }
+
+        function toPath(coords) {
+          return coords.map(function (pt, idx) {
+            return (idx === 0 ? 'M ' : 'L ') + pt[0].toFixed(1) + ' ' + pt[1].toFixed(1);
+          }).join(' ');
+        }
+
+        const cPath = toPath(cacheCoords);
+        const uPath = toPath(cpuCoords);
+        const lastCache = cacheCoords[cacheCoords.length - 1];
+        const lastCpu = cpuCoords[cpuCoords.length - 1];
+
+        cacheLine.setAttribute('d', cPath);
+        cacheArea.setAttribute('d', cPath + ' L ' + width + ' ' + height + ' L 0 ' + height + ' Z');
+        cpuLine.setAttribute('d', uPath);
+        cpuArea.setAttribute('d', uPath + ' L ' + width + ' ' + height + ' L 0 ' + height + ' Z');
+
+        cacheDot.setAttribute('cx', lastCache[0].toFixed(1));
+        cacheDot.setAttribute('cy', lastCache[1].toFixed(1));
+        cacheDotHalo.setAttribute('cx', lastCache[0].toFixed(1));
+        cacheDotHalo.setAttribute('cy', lastCache[1].toFixed(1));
+
+        cpuDot.setAttribute('cx', lastCpu[0].toFixed(1));
+        cpuDot.setAttribute('cy', lastCpu[1].toFixed(1));
+        cpuDotHalo.setAttribute('cx', lastCpu[0].toFixed(1));
+        cpuDotHalo.setAttribute('cy', lastCpu[1].toFixed(1));
+
+        // Keep Cache Hit crisply displaying 85.10% while CPU updates smoothly
+        metricCache.textContent = '85.10%';
+        const liveCpu = 31 + Math.sin(t * 1.9 + 1.1) * 6.4 + Math.cos(t * 3.1) * 2.1;
+        metricCpu.textContent = liveCpu.toFixed(1) + '%';
+      }
+
+      function renderClock(t) {
+        const totalSec = Math.floor(Math.max(0, t));
+        const sec = String(totalSec % 60).padStart(2, '0');
+        const min = String(20 + Math.floor(totalSec / 60)).padStart(2, '0');
+        menubarClock.textContent = '14:' + min + ':' + sec;
+      }
+
+      function renderTerminal(t) {
+        // 0.0s .. 2.2s: type command
+        const typeProgress = Math.max(0, Math.min(1, t / 2.2));
+        const chars = Math.floor(typeProgress * CMD_STRING.length);
+        termTyped.textContent = CMD_STRING.slice(0, chars);
+
+        // Cursor blink
+        const blinkOn = Math.floor(t * 2.4) % 2 === 0;
+        termCursor.style.opacity = t < 2.6 ? (blinkOn ? '1' : '0.2') : '0';
+
+        // Banner appears at 2.4s
+        termBanner.classList.toggle('visible', t >= 2.4);
+
+        // 5 audit rows appear progressively from 3.1s to 9.5s
+        const rowTimes = [3.1, 4.4, 5.8, 7.2, 8.8];
+        let passedCount = 0;
+        auditRows.forEach(function (row, idx) {
+          const show = t >= rowTimes[idx];
+          row.classList.toggle('visible', show);
+          if (show) passedCount += 1;
+        });
+
+        // Progress bar 2.6s .. 10.2s
+        const showProgress = t >= 2.6;
+        termProgressWrap.classList.toggle('visible', showProgress);
+        const pct = Math.max(0, Math.min(100, ((t - 2.6) / 7.4) * 100));
+        termProgressFill.style.width = pct.toFixed(1) + '%';
+        termProgressPct.textContent = Math.round(pct) + '%';
+        termProgressLabel.textContent = pct >= 100
+          ? 'All 5 verification gates passed'
+          : 'Running verification pipeline (' + passedCount + '/5)...';
+
+        // Final summary card appears at 10.4s
+        termSummary.classList.toggle('visible', t >= 10.4);
+      }
+
+      function renderStateAtTime(rawT) {
+        const t = Math.max(0, Math.min(20, Number(rawT) || 0));
+
+        // 1. Menu bar clock
+        renderClock(t);
+
+        // 2. Terminal animation
+        renderTerminal(t);
+
+        // 3. Sparklines
+        renderSparklines(t);
+
+        // 4. Deterministic window focus choreography across 0..20s
+        let targetFocus = 'terminal';
+        if (t >= 6.5 && t < 11.8) {
+          targetFocus = 'files';
+        } else if (t >= 11.8 && t < 16.0) {
+          targetFocus = 'sysmon';
+        } else {
+          targetFocus = 'terminal';
+        }
+        if (currentFocus !== targetFocus) {
+          focusWindow(targetFocus);
+        }
+
+        // 5. File explorer selection sweep while focused
+        if (t < 7.6) {
+          selectFileIndex(0); // gemhive.md
+        } else if (t < 8.8) {
+          selectFileIndex(1); // workflow-config.yaml
+        } else if (t < 10.0) {
+          selectFileIndex(2); // runner/
+        } else if (t < 11.2) {
+          selectFileIndex(3); // prompts/
+        } else {
+          selectFileIndex(0); // gemhive.md
+        }
+      }
+
+      // Expose deterministic timeline hook for video renderer (t in [0, 20])
+      window.setDemoTime = function (t) {
+        deterministicMode = true;
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        renderStateAtTime(t);
+      };
+
+      // Default live preview loop when opened directly in a browser
+      let startTs = null;
+      function tick(ts) {
+        if (deterministicMode) return;
+        if (startTs === null) startTs = ts;
+        const elapsed = ((ts - startTs) / 1000) % 20;
+        renderStateAtTime(elapsed);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      renderStateAtTime(0);
+      rafId = requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

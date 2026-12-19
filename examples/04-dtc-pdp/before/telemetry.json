@@ -1,0 +1,12 @@
+{
+  "mode": "standalone_walled_before",
+  "model": "gemini-4-neon-high",
+  "prompt": "Build a complete single-file eCommerce DTC Product Detail Page in index.html for a matte titanium insulated flask with color variants, bundle pricing tiers, image gallery, sticky add-to-cart, and slide-out cart drawer. Keep it concise (~250-400 lines) and write it directly to index.html in the current directory.",
+  "duration_seconds": 282.7,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "thinking_tokens": 0,
+  "cache_read_tokens": 0,
+  "cache_hit_pct": 0.0,
+  "file_bytes": 31232
+}

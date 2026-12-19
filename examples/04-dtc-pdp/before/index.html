@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KOVA Ti-01 — Grade 1 Matte Titanium Insulated Flask</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ground: #ECEEF0; --surface: #F7F8F9; --card: #FFFFFF; --ink: #15191D;
+    --muted: #5A636C; --accent: #1C5D99; --accent-soft: #E5EFF8; --seam: #D4D9DF;
+    --radius: 10px;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --display: 'Space Grotesk', system-ui, sans-serif;
+    --body: 'DM Sans', system-ui, sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: var(--body); background: var(--ground); color: var(--ink); line-height: 1.5; -webkit-font-smoothing: antialiased; padding-bottom: 92px; }
+  button { font: inherit; color: inherit; cursor: pointer; background: none; border: none; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 28px; background: rgba(236, 238, 240, 0.9); backdrop-filter: blur(12px); border-bottom: 1px solid var(--seam);
+  }
+  .brand { font-family: var(--display); font-weight: 700; letter-spacing: 0.14em; font-size: 1rem; display: flex; align-items: center; gap: 10px; }
+  .brand span { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.04em; color: var(--muted); font-weight: 500; }
+  .nav-links { display: flex; gap: 24px; font-size: 0.88rem; color: var(--muted); }
+  .nav-links a { color: inherit; text-decoration: none; transition: color 0.15s; }
+  .nav-links a:hover { color: var(--ink); }
+  .bag-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--seam); font-size: 0.85rem; font-weight: 600; }
+  .bag-btn:hover { border-color: var(--ink); }
+  .bag-count { font-family: var(--mono); font-size: 0.75rem; background: var(--ink); color: #fff; min-width: 20px; height: 20px; border-radius: 999px; display: inline-grid; place-items: center; padding: 0 5px; }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 0; }
+  .pdp { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 36px; align-items: start; }
+
+  /* Gallery */
+  .gallery { position: sticky; top: 76px; display: grid; gap: 14px; }
+  .stage {
+    position: relative; aspect-ratio: 4 / 4.1; border-radius: 14px; overflow: hidden; border: 1px solid var(--seam);
+    background: radial-gradient(circle at 50% 34%, #FFFFFF 0%, #E3E7EC 70%, #D5DCE3 100%); display: grid; place-items: center;
+  }
+  #stageGraphic { width: 100%; height: 100%; display: grid; place-items: center; padding: 24px 0 38px; }
+  #stageGraphic svg { width: 76%; height: 76%; }
+  .stage-badge { position: absolute; top: 16px; left: 16px; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.04em; background: rgba(255,255,255,0.86); padding: 6px 10px; border-radius: 6px; border: 1px solid var(--seam); }
+  .stage-meta { position: absolute; bottom: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 0.74rem; color: var(--muted); }
+  .stage-arrows { display: flex; gap: 6px; }
+  .arrow-btn { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.92); border: 1px solid var(--seam); display: grid; place-items: center; }
+  .arrow-btn:hover { background: #fff; border-color: var(--ink); }
+  .thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .thumb { background: var(--surface); border: 1.5px solid var(--seam); border-radius: var(--radius); padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .thumb svg { width: 42px; height: 48px; }
+  .thumb span { font-family: var(--mono); font-size: 0.68rem; color: var(--muted); }
+  .thumb.active { border-color: var(--ink); background: var(--card); }
+  .thumb.active span { color: var(--ink); font-weight: 600; }
+
+  /* Buy Box */
+  .buybox { display: flex; flex-direction: column; gap: 18px; }
+  .eyebrow { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.74rem; color: var(--muted); }
+  .rating { color: var(--ink); font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+  h1 { font-family: var(--display); font-size: clamp(1.85rem, 3vw, 2.4rem); line-height: 1.08; letter-spacing: -0.03em; margin-top: 6px; }
+  .subtitle { color: var(--muted); font-size: 0.94rem; margin-top: 8px; }
+  .price-row { display: flex; align-items: baseline; gap: 12px; margin-top: 12px; }
+  .price-main { font-family: var(--mono); font-size: 1.7rem; font-weight: 600; }
+  .price-compare { font-family: var(--mono); font-size: 0.94rem; color: var(--muted); text-decoration: line-through; }
+  .save-pill { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 4px 8px; border-radius: 5px; }
+
+  .panel { background: var(--card); border: 1px solid var(--seam); border-radius: var(--radius); padding: 15px; }
+  .label-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; margin-bottom: 11px; }
+  .label-row span { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); }
+  .swatches { display: flex; gap: 9px; }
+  .swatch { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px; border-radius: 8px; border: 1.5px solid var(--seam); }
+  .swatch-dot { width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.18); box-shadow: inset 0 2px 4px rgba(255,255,255,0.35); }
+  .swatch span { font-size: 0.72rem; color: var(--muted); }
+  .swatch.active { border-color: var(--ink); background: var(--surface); }
+  .swatch.active span { color: var(--ink); font-weight: 600; }
+
+  .bundles { display: grid; gap: 9px; }
+  .bundle { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; text-align: left; padding: 12px 14px; border-radius: 9px; border: 1.5px solid var(--seam); background: var(--surface); }
+  .bundle:hover { border-color: #9AA4AE; }
+  .bundle.active { border-color: var(--accent); background: #fff; box-shadow: 0 0 0 1px var(--accent); }
+  .bundle-title { font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 8px; }
+  .bundle-tag { font-family: var(--mono); font-size: 0.65rem; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; background: var(--accent); color: #fff; }
+  .bundle-sub { font-size: 0.78rem; color: var(--muted); }
+  .bundle-price { text-align: right; font-family: var(--mono); }
+  .bundle-price strong { display: block; font-size: 0.96rem; }
+  .bundle-price s { font-size: 0.74rem; color: var(--muted); }
+
+  .cta-btn { width: 100%; padding: 15px 20px; border-radius: var(--radius); background: var(--ink); color: #fff; font-weight: 600; font-size: 0.96rem; display: flex; align-items: center; justify-content: space-between; transition: background 0.15s, transform 0.12s; }
+  .cta-btn:hover { background: #262E36; }
+  .cta-btn:active { transform: scale(0.99); }
+  .cta-btn .mono { font-family: var(--mono); font-weight: 500; }
+  .guarantees { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: 0.75rem; color: var(--muted); text-align: center; }
+  .guarantees div { background: var(--surface); border: 1px solid var(--seam); border-radius: 8px; padding: 9px 6px; }
+  .guarantees strong { display: block; color: var(--ink); font-family: var(--mono); font-size: 0.72rem; margin-bottom: 2px; }
+
+  /* Engineering & Field Notes */
+  .section { margin-top: 52px; padding-top: 34px; border-top: 1px solid var(--seam); }
+  .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 20px; }
+  .section-head h2 { font-family: var(--display); font-size: 1.5rem; letter-spacing: -0.02em; }
+  .section-head p { color: var(--muted); font-size: 0.88rem; max-width: 46ch; }
+  .specs-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .spec-card { background: var(--card); border: 1px solid var(--seam); border-radius: var(--radius); padding: 16px; }
+  .spec-val { font-family: var(--mono); font-size: 1.4rem; font-weight: 600; }
+  .spec-key { font-size: 0.82rem; font-weight: 600; margin-top: 4px; }
+  .spec-note { font-size: 0.77rem; color: var(--muted); margin-top: 4px; }
+  .reviews-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .review { background: var(--surface); border: 1px solid var(--seam); border-radius: var(--radius); padding: 16px; font-size: 0.85rem; }
+  .review-meta { font-family: var(--mono); font-size: 0.71rem; color: var(--muted); margin-top: 10px; }
+
+  /* Sticky Add-to-Cart */
+  .sticky-atc { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; background: rgba(255,255,255,0.95); backdrop-filter: blur(12px); border-top: 1px solid var(--seam); padding: 12px 24px; transform: translateY(110%); transition: transform 0.24s cubic-bezier(0.22,1,0.36,1); }
+  .sticky-atc.visible { transform: translateY(0); }
+  .sticky-inner { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .sticky-info { display: flex; align-items: center; gap: 12px; }
+  .sticky-dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.2); }
+  .sticky-title { font-weight: 600; font-size: 0.9rem; }
+  .sticky-sub { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+  .sticky-btn { padding: 10px 20px; border-radius: 8px; background: var(--ink); color: #fff; font-weight: 600; font-size: 0.86rem; display: inline-flex; gap: 10px; }
+  .sticky-btn:hover { background: var(--accent); }
+
+  /* Slide-out Cart Drawer */
+  .backdrop { position: fixed; inset: 0; z-index: 45; background: rgba(21,25,29,0.42); opacity: 0; pointer-events: none; transition: opacity 0.22s; }
+  .backdrop.open { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 50; width: min(410px, 100vw); background: var(--card); border-left: 1px solid var(--seam); display: flex; flex-direction: column; transform: translateX(100%); transition: transform 0.25s cubic-bezier(0.22,1,0.36,1); }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px; border-bottom: 1px solid var(--seam); }
+  .drawer-head h2 { font-family: var(--display); font-size: 1.1rem; }
+  .close-btn { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--seam); display: grid; place-items: center; }
+  .ship-bar { padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--seam); font-size: 0.8rem; }
+  .ship-track { height: 5px; background: var(--seam); border-radius: 99px; margin-top: 7px; overflow: hidden; }
+  .ship-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.25s; }
+  .drawer-items { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+  .empty-cart { text-align: center; color: var(--muted); padding: 48px 16px; font-size: 0.9rem; }
+  .cart-item { display: grid; grid-template-columns: 42px 1fr auto; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--seam); border-radius: 9px; background: var(--surface); }
+  .cart-swatch { width: 42px; height: 42px; border-radius: 8px; border: 1px solid rgba(0,0,0,0.14); }
+  .cart-name { font-weight: 600; font-size: 0.87rem; }
+  .cart-meta { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+  .qty-row { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .qty-btn { width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--seam); background: #fff; font-family: var(--mono); }
+  .remove-btn { font-size: 0.73rem; color: var(--muted); text-decoration: underline; margin-left: 4px; }
+  .drawer-foot { padding: 16px 20px 20px; border-top: 1px solid var(--seam); background: var(--surface); display: grid; gap: 10px; }
+  .tot-row { display: flex; justify-content: space-between; font-size: 0.9rem; }
+  .tot-row strong { font-family: var(--mono); font-size: 1.05rem; }
+  .checkout-note { font-family: var(--mono); font-size: 0.74rem; color: var(--accent); min-height: 1.1em; }
+
+  @media (max-width: 860px) {
+    .nav-links { display: none; }
+    .pdp { grid-template-columns: 1fr; gap: 24px; }
+    .gallery { position: static; }
+    .specs-grid { grid-template-columns: repeat(2, 1fr); }
+    .reviews-grid { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">KOVA <span>TI-01 / 650ML</span></div>
+  <nav class="nav-links" aria-label="Product sections">
+    <a href="#overview">Overview</a><a href="#specs">Engineering</a><a href="#reviews">Field Notes</a>
+  </nav>
+  <button class="bag-btn" id="openBagBtn" aria-label="Open shopping bag">Bag <span class="bag-count" id="bagCount">0</span></button>
+</header>
+
+<main class="wrap" id="overview">
+  <section class="pdp">
+    <div class="gallery">
+      <div class="stage">
+        <div class="stage-badge" id="stageBadge">01 / STUDIO ELEVATION</div>
+        <div id="stageGraphic" aria-live="polite"></div>
+        <div class="stage-meta">
+          <span id="stageCaption">Bead-blasted Grade 1 Titanium — Raw Titanium</span>
+          <div class="stage-arrows">
+            <button class="arrow-btn" id="prevView" aria-label="Previous gallery view">&#8592;</button>
+            <button class="arrow-btn" id="nextView" aria-label="Next gallery view">&#8594;</button>
+          </div>
+        </div>
+      </div>
+      <div class="thumbs" id="thumbs" role="tablist" aria-label="Product angles"></div>
+    </div>
+
+    <div class="buybox">
+      <div>
+        <div class="eyebrow"><span>GRADE 1 TITANIUM &middot; VACUUM DOUBLE-WALL</span><span class="rating">&#9733; 4.9 (318)</span></div>
+        <h1>KOVA Ti-01 Matte Titanium Flask</h1>
+        <p class="subtitle">212g ultralight 650ml vessel spun from pure Grade 1 titanium. Zero metallic aftertaste, 24h cold / 12h hot retention, and a leakproof knurled loop cap.</p>
+        <div class="price-row">
+          <span class="price-main" id="priceMain">$78</span>
+          <span class="price-compare" id="priceCompare" hidden></span>
+          <span class="save-pill" id="savePill" hidden></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="label-row"><strong>Finish</strong><span id="colorLabel">Raw Titanium</span></div>
+        <div class="swatches" id="swatches" role="radiogroup" aria-label="Color finish"></div>
+      </div>
+
+      <div class="panel">
+        <div class="label-row"><strong>Bundle Tier</strong><span>Mix finishes in bag</span></div>
+        <div class="bundles" id="bundles" role="radiogroup" aria-label="Bundle pricing tiers"></div>
+      </div>
+
+      <button class="cta-btn" id="primaryAtc"><span id="ctaText">Add to Bag &mdash; Single Flask</span><span class="mono" id="ctaPrice">$78</span></button>
+
+      <div class="guarantees">
+        <div><strong>FREE SHIPPING</strong>Orders over $120</div>
+        <div><strong>LIFETIME WELD</strong>Thermal guarantee</div>
+        <div><strong>30-DAY TRIAL</strong>Field-tested returns</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="specs">
+    <div class="section-head">
+      <h2>Machined for zero flavor transfer</h2>
+      <p>Unlike 18/8 stainless steel, pure titanium forms an inert oxide layer that keeps pour-over coffee, citrus electrolytes, and alpine meltwater neutral.</p>
+    </div>
+    <div class="specs-grid">
+      <div class="spec-card"><div class="spec-val">212 g</div><div class="spec-key">Dry weight</div><div class="spec-note">41% lighter than steel flasks</div></div>
+      <div class="spec-card"><div class="spec-val">24h / 12h</div><div class="spec-key">Vacuum retention</div><div class="spec-note">Copper-shielded 0.4mm inner gauge</div></div>
+      <div class="spec-card"><div class="spec-val">650 ml</div><div class="spec-key">Daily capacity</div><div class="spec-note">73mm base fits bike cages &amp; consoles</div></div>
+      <div class="spec-card"><div class="spec-val">Ti-Gr1</div><div class="spec-key">99.5% pure alloy</div><div class="spec-note">Bead-blasted matte grip, uncoated</div></div>
+    </div>
+  </section>
+
+  <section class="section" id="reviews">
+    <div class="section-head"><h2>Field notes from daily carry</h2><p>Verified buyers after 90+ days on trail and desk.</p></div>
+    <div class="reviews-grid">
+      <article class="review">"First insulated bottle that does not make black coffee taste metallic by noon. The bead-blast hides keys in my pack."<div class="review-meta">MARA K. &middot; RAW TITANIUM &middot; DUO PACK</div></article>
+      <article class="review">"212 grams feels unreal in hand. Kept tea hot on a -6&deg;C ridge hike in Chamonix for ten hours straight."<div class="review-meta">DEVON R. &middot; BASALT BLACK &middot; SINGLE</div></article>
+      <article class="review">"Bought the Expedition Trio for our studio. Alpine Cobalt looks like heat-anodized aerospace hardware, not painted metal."<div class="review-meta">T. LIN &middot; ALPINE COBALT &middot; TRIO</div></article>
+    </div>
+  </section>
+</main>
+
+<div class="sticky-atc" id="stickyBar" aria-hidden="true">
+  <div class="sticky-inner">
+    <div class="sticky-info">
+      <span class="sticky-dot" id="stickyDot"></span>
+      <div><div class="sticky-title">KOVA Ti-01 &mdash; <span id="stickyColor">Raw Titanium</span></div><div class="sticky-sub" id="stickyTier">Single Flask &middot; $78</div></div>
+    </div>
+    <button class="sticky-btn" id="stickyAtcBtn">Add to Bag <span id="stickyPrice">$78</span></button>
+  </div>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+<aside class="drawer" id="drawer" aria-label="Shopping bag" aria-hidden="true">
+  <div class="drawer-head"><h2>Your Bag (<span id="drawerCount">0</span>)</h2><button class="close-btn" id="closeDrawerBtn" aria-label="Close bag">&#10005;</button></div>
+  <div class="ship-bar"><div id="shipMsg">Add $120 for complimentary express shipping</div><div class="ship-track"><div class="ship-fill" id="shipFill"></div></div></div>
+  <div class="drawer-items" id="cartItems"></div>
+  <div class="drawer-foot">
+    <div class="tot-row"><span>Subtotal</span><strong id="cartSubtotal">$0</strong></div>
+    <div class="checkout-note" id="checkoutNote" aria-live="polite"></div>
+    <button class="cta-btn" id="checkoutBtn"><span>Proceed to Checkout</span><span class="mono" id="checkoutTotal">$0</span></button>
+  </div>
+</aside>
+
+<script>
+(() => {
+  const COLORS = [
+    { id: 'raw', name: 'Raw Titanium', hex: '#9DA4AB', light: '#CFD5DA', dark: '#666E76', cap: '#464C53' },
+    { id: 'basalt', name: 'Basalt Black', hex: '#2D3238', light: '#555D66', dark: '#16191D', cap: '#111417' },
+    { id: 'cobalt', name: 'Alpine Cobalt', hex: '#28527A', light: '#5382AD', dark: '#17324C', cap: '#1E2A36' },
+    { id: 'moss', name: 'Moss Oxide', hex: '#4B5E53', light: '#748B7D', dark: '#2E3B33', cap: '#252E28' }
+  ];
+  const BUNDLES = [
+    { id: 'single', qty: 1, name: 'Single Flask', sub: '1x KOVA Ti-01 (650ml)', price: 78, compare: 78, badge: '' },
+    { id: 'duo', qty: 2, name: 'Duo Pack', sub: '2x Flasks · $68.50 each', price: 137, compare: 156, badge: 'Save 12%' },
+    { id: 'trio', qty: 3, name: 'Expedition Trio', sub: '3x Flasks · $62.33 each', price: 187, compare: 234, badge: 'Save 20%' }
+  ];
+  const VIEWS = [
+    { id: 'studio', code: '01 / STUDIO ELEVATION', label: 'Elevation', cap: 'Bead-blasted Grade 1 Titanium' },
+    { id: 'cutaway', code: '02 / VACUUM CUTAWAY', label: 'Cutaway', cap: 'Copper-lined vacuum chamber · 0.4mm wall' },
+    { id: 'cap', code: '03 / KNURLED LOOP CAP', label: 'Cap Detail', cap: 'Precision-milled carry loop & gasket' },
+    { id: 'dims', code: '04 / DIMENSION SPEC', label: 'Dimensions', cap: '238mm height × 73mm diameter · 212g' }
+  ];
+  const state = { color: COLORS[0], bundle: BUNDLES[0], viewIdx: 0, cart: [] };
+  const $ = id => document.getElementById(id);
+
+  function flaskSVG(viewId, c, compact = false) {
+    const gId = `g-${viewId}-${c.id}-${compact ? 't' : 'm'}`;
+    const defs = `<defs><linearGradient id="${gId}" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="${c.dark}"/><stop offset="28%" stop-color="${c.light}"/><stop offset="56%" stop-color="${c.hex}"/><stop offset="100%" stop-color="${c.dark}"/></linearGradient></defs>`;
+    if (viewId === 'cutaway') return `<svg viewBox="0 0 260 320" role="img" aria-label="Vacuum wall cutaway">${defs}
+      <rect x="92" y="34" width="76" height="30" rx="6" fill="${c.cap}"/><path d="M84 74 Q84 64 96 64 H164 Q176 64 176 74 V276 Q176 292 160 292 H100 Q84 292 84 276 Z" fill="url(#${gId})"/>
+      <path d="M130 68 H162 Q170 68 170 76 V274 Q170 286 158 286 H130 Z" fill="#1E242B"/><path d="M130 78 H155 Q160 78 160 84 V268 Q160 276 152 276 H130 Z" fill="#B8734A" opacity="0.9"/><path d="M130 84 H150 Q154 84 154 89 V264 Q154 270 148 270 H130 Z" fill="#E6EEF5"/>
+      ${compact ? '' : `<g font-family="JetBrains Mono" font-size="9" fill="#15191D"><line x1="172" y1="126" x2="210" y2="126" stroke="#1C5D99"/><text x="176" y="121">VACUUM GAP</text><line x1="158" y1="176" x2="210" y2="176" stroke="#B8734A"/><text x="176" y="171">COPPER FOIL</text><line x1="148" y1="226" x2="210" y2="226" stroke="#5A636C"/><text x="176" y="221">GRADE 1 Ti</text></g>`}</svg>`;
+    if (viewId === 'cap') return `<svg viewBox="0 0 260 320" role="img" aria-label="Knurled titanium cap detail">${defs}
+      <path d="M96 92 C96 42 164 42 164 92" fill="none" stroke="${c.cap}" stroke-width="14" stroke-linecap="round"/><rect x="64" y="92" width="132" height="58" rx="10" fill="${c.cap}"/>
+      <g stroke="rgba(255,255,255,0.22)" stroke-width="2">${Array.from({length: 11}, (_, i) => `<line x1="${76 + i*10.8}" y1="100" x2="${76 + i*10.8}" y2="142"/>`).join('')}</g>
+      <rect x="74" y="150" width="112" height="12" rx="4" fill="#1C5D99"/><path d="M56 176 Q56 162 72 162 H188 Q204 162 204 176 V296 H56 Z" fill="url(#${gId})"/>
+      ${compact ? '' : `<text x="130" y="238" text-anchor="middle" font-family="Space Grotesk" font-size="14" letter-spacing="4" fill="rgba(255,255,255,0.65)">KOVA TI-01</text>`}</svg>`;
+    if (viewId === 'dims') return `<svg viewBox="0 0 260 320" role="img" aria-label="Flask dimensional blueprint">${defs}
+      <path d="M108 42 C108 24 152 24 152 42" fill="none" stroke="${c.cap}" stroke-width="7" stroke-linecap="round"/><rect x="96" y="42" width="68" height="24" rx="5" fill="${c.cap}"/>
+      <path d="M84 76 Q84 66 96 66 H164 Q176 66 176 76 V266 Q176 280 162 280 H98 Q84 280 84 266 Z" fill="url(#${gId})"/>
+      ${compact ? '' : `<g stroke="#1C5D99" stroke-width="1.2" font-family="JetBrains Mono" font-size="10" fill="#15191D"><line x1="56" y1="30" x2="56" y2="280"/><line x1="50" y1="30" x2="62" y2="30"/><line x1="50" y1="280" x2="62" y2="280"/><text x="12" y="160">238mm</text><line x1="84" y1="298" x2="176" y2="298"/><line x1="84" y1="292" x2="84" y2="304"/><line x1="176" y1="292" x2="176" y2="304"/><text x="114" y="314">73mm</text><text x="188" y="156">212g</text><text x="188" y="172" fill="#5A636C">650ml</text></g>`}</svg>`;
+    return `<svg viewBox="0 0 260 320" role="img" aria-label="KOVA matte titanium flask studio view">${defs}
+      <ellipse cx="130" cy="294" rx="56" ry="10" fill="rgba(21,25,29,0.16)"/><path d="M108 42 C108 22 152 22 152 42" fill="none" stroke="${c.cap}" stroke-width="8" stroke-linecap="round"/>
+      <rect x="94" y="42" width="72" height="26" rx="6" fill="${c.cap}"/><g stroke="rgba(255,255,255,0.16)" stroke-width="1.5">${Array.from({length: 7}, (_, i) => `<line x1="${103 + i*9}" y1="47" x2="${103 + i*9}" y2="63"/>`).join('')}</g>
+      <rect x="98" y="68" width="64" height="5" fill="#1C5D99" opacity="0.88"/>
+      <path d="M80 84 Q80 73 94 73 H166 Q180 73 180 84 V270 Q180 288 162 288 H98 Q80 288 80 270 Z" fill="url(#${gId})"/><rect x="102" y="84" width="12" height="192" rx="6" fill="#FFFFFF" opacity="0.16"/>
+      ${compact ? '' : `<text x="130" y="252" text-anchor="middle" font-family="Space Grotesk" font-size="11" letter-spacing="4" fill="rgba(255,255,255,0.68)">KOVA</text>`}</svg>`;
+  }
+
+  function renderGallery() {
+    const v = VIEWS[state.viewIdx];
+    $('stageBadge').textContent = v.code; $('stageCaption').textContent = `${v.cap} — ${state.color.name}`;
+    $('stageGraphic').innerHTML = flaskSVG(v.id, state.color);
+    $('thumbs').innerHTML = VIEWS.map((view, idx) => `<button class="thumb ${idx === state.viewIdx ? 'active' : ''}" data-view="${idx}" role="tab" aria-selected="${idx === state.viewIdx}">${flaskSVG(view.id, state.color, true)}<span>${view.label}</span></button>`).join('');
+  }
+
+  function renderControls() {
+    const b = state.bundle, c = state.color, saved = b.compare - b.price;
+    $('priceMain').textContent = `$${b.price}`;
+    $('priceCompare').hidden = saved === 0; $('priceCompare').textContent = `$${b.compare}`;
+    $('savePill').hidden = saved === 0; $('savePill').textContent = `Save $${saved}`;
+    $('colorLabel').textContent = c.name;
+    $('ctaText').textContent = `Add to Bag — ${b.name}`; $('ctaPrice').textContent = `$${b.price}`;
+    $('stickyDot').style.background = c.hex; $('stickyColor').textContent = c.name;
+    $('stickyTier').textContent = `${b.name} · $${b.price}`; $('stickyPrice').textContent = `$${b.price}`;
+    $('swatches').innerHTML = COLORS.map(col => `<button class="swatch ${col.id === c.id ? 'active' : ''}" data-color="${col.id}" role="radio" aria-checked="${col.id === c.id}"><span class="swatch-dot" style="background:${col.hex}"></span><span>${col.name.split(' ')[0]}</span></button>`).join('');
+    $('bundles').innerHTML = BUNDLES.map(tier => `<button class="bundle ${tier.id === b.id ? 'active' : ''}" data-bundle="${tier.id}" role="radio" aria-checked="${tier.id === b.id}"><div><div class="bundle-title">${tier.name}${tier.badge ? `<span class="bundle-tag">${tier.badge}</span>` : ''}</div><div class="bundle-sub">${tier.sub}</div></div><div class="bundle-price"><strong>$${tier.price}</strong>${tier.compare > tier.price ? `<s>$${tier.compare}</s>` : ''}</div></button>`).join('');
+  }
+
+  function renderCart() {
+    const count = state.cart.reduce((s, i) => s + i.count, 0), sub = state.cart.reduce((s, i) => s + i.price * i.count, 0), rem = Math.max(0, 120 - sub);
+    $('bagCount').textContent = count; $('drawerCount').textContent = count;
+    $('cartSubtotal').textContent = `$${sub}`; $('checkoutTotal').textContent = `$${sub}`;
+    $('shipMsg').textContent = rem === 0 ? 'Complimentary express shipping unlocked' : `Add $${rem} more for complimentary express shipping`;
+    $('shipFill').style.width = `${Math.min(100, (sub / 120) * 100)}%`;
+    $('cartItems').innerHTML = state.cart.length ? state.cart.map((item, i) => `<div class="cart-item">
+      <div class="cart-swatch" style="background:${item.hex}"></div>
+      <div><div class="cart-name">KOVA Ti-01 · ${item.bundleName}</div><div class="cart-meta">${item.colorName} (${item.units} flask${item.units > 1 ? 's' : ''})</div>
+        <div class="qty-row"><button class="qty-btn" data-delta="-1" data-idx="${i}" aria-label="Decrease quantity">-</button><span class="cart-meta">${item.count}</span><button class="qty-btn" data-delta="1" data-idx="${i}" aria-label="Increase quantity">+</button><button class="remove-btn" data-remove="${i}">Remove</button></div>
+      </div><strong style="font-family:var(--mono)">$${item.price * item.count}</strong></div>`).join('')
+      : '<div class="empty-cart">Your bag is empty. Select a finish and bundle tier to begin.</div>';
+  }
+
+  function toggleDrawer(open) {
+    $('drawer').classList.toggle('open', open); $('backdrop').classList.toggle('open', open);
+    $('drawer').setAttribute('aria-hidden', String(!open));
+    if (!open) $('checkoutNote').textContent = '';
+  }
+
+  function addCurrentToCart() {
+    const key = `${state.color.id}-${state.bundle.id}`, hit = state.cart.find(i => i.key === key);
+    if (hit) hit.count += 1;
+    else state.cart.push({ key, colorName: state.color.name, hex: state.color.hex, bundleName: state.bundle.name, units: state.bundle.qty, price: state.bundle.price, count: 1 });
+    renderCart(); toggleDrawer(true);
+  }
+
+  $('thumbs').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) { state.viewIdx = +b.dataset.view; renderGallery(); } });
+  $('prevView').addEventListener('click', () => { state.viewIdx = (state.viewIdx + VIEWS.length - 1) % VIEWS.length; renderGallery(); });
+  $('nextView').addEventListener('click', () => { state.viewIdx = (state.viewIdx + 1) % VIEWS.length; renderGallery(); });
+  $('swatches').addEventListener('click', e => { const b = e.target.closest('[data-color]'); if (b) { state.color = COLORS.find(c => c.id === b.dataset.color); renderControls(); renderGallery(); } });
+  $('bundles').addEventListener('click', e => { const b = e.target.closest('[data-bundle]'); if (b) { state.bundle = BUNDLES.find(t => t.id === b.dataset.bundle); renderControls(); } });
+  $('primaryAtc').addEventListener('click', addCurrentToCart);
+  $('stickyAtcBtn').addEventListener('click', addCurrentToCart);
+  $('openBagBtn').addEventListener('click', () => toggleDrawer(true));
+  $('closeDrawerBtn').addEventListener('click', () => toggleDrawer(false));
+  $('backdrop').addEventListener('click', () => toggleDrawer(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleDrawer(false); });
+  $('cartItems').addEventListener('click', e => {
+    const q = e.target.closest('[data-delta]');
+    if (q) { const i = +q.dataset.idx; state.cart[i].count += +q.dataset.delta; if (state.cart[i].count <= 0) state.cart.splice(i, 1); renderCart(); }
+    const r = e.target.closest('[data-remove]');
+    if (r) { state.cart.splice(+r.dataset.remove, 1); renderCart(); }
+  });
+  $('checkoutBtn').addEventListener('click', () => {
+    $('checkoutNote').textContent = state.cart.length ? 'Order reserved — demo checkout ready.' : 'Add at least one flask bundle before checkout.';
+  });
+
+  new IntersectionObserver(([entry]) => {
+    const show = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+    $('stickyBar').classList.toggle('visible', show); $('stickyBar').setAttribute('aria-hidden', String(!show));
+  }, { threshold: 0 }).observe($('primaryAtc'));
+
+  renderControls(); renderGallery(); renderCart();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "mode": "standalone_walled_before",
+  "model": "gemini-4-neon-high",
+  "prompt": "Build a complete single-file HTML5 Canvas 8-Ball Billiards pool game in index.html with 2D elastic ball collisions, cushion bounces, cue stick aiming, pockets, and score display. Keep it concise (~250-400 lines) and write it directly to index.html in the current directory.",
+  "duration_seconds": 212.29,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "thinking_tokens": 0,
+  "cache_read_tokens": 0,
+  "cache_hit_pct": 0.0,
+  "file_bytes": 18695
+}

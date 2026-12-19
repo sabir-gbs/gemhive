@@ -1,0 +1,12 @@
+{
+  "mode": "standalone_walled_before",
+  "model": "gemini-4-neon-high",
+  "prompt": "Build a complete single-file Browser OS web application in index.html with draggable windows, a taskbar, file explorer, terminal, and clock. Keep it concise (~250-400 lines) and write it directly to index.html in the current directory.",
+  "duration_seconds": 309.4,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "thinking_tokens": 0,
+  "cache_read_tokens": 0,
+  "cache_hit_pct": 0.0,
+  "file_bytes": 25452
+}

@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sora OS</title>
+<style>
+  :root {
+    --bg1: #152336; --bg2: #243d5c; --bg3: #4b7399;
+    --glass: rgba(246, 249, 253, 0.92); --bar: rgba(232, 239, 248, 0.95);
+    --ink: #142033; --muted: #5a6e87; --accent: #2563eb; --warm: #f59e0b;
+    --term-bg: #0e1726; --term-fg: #dce7f5; --term-p: #5eead4;
+    --line: rgba(20, 32, 51, 0.14); --shadow: 0 18px 42px rgba(8, 16, 28, 0.36);
+    --ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body { height: 100%; overflow: hidden; font-family: var(--ui); color: var(--ink); }
+  #desktop {
+    position: relative; width: 100%; height: calc(100% - 46px); overflow: hidden;
+    background: radial-gradient(circle at 78% 18%, rgba(147,197,253,.28), transparent 42%),
+      radial-gradient(circle at 18% 82%, rgba(245,158,11,.14), transparent 38%),
+      linear-gradient(155deg, var(--bg1) 0%, var(--bg2) 52%, var(--bg3) 100%);
+  }
+  .icons { position: absolute; top: 18px; left: 16px; display: flex; flex-direction: column; gap: 10px; z-index: 1; }
+  .d-icon {
+    width: 80px; padding: 10px 6px; border: 1px solid transparent; border-radius: 10px;
+    background: transparent; color: #f1f5f9; cursor: pointer; font: 500 12px/1.2 var(--ui);
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    text-shadow: 0 1px 4px rgba(0,0,0,.45); transition: background .15s, border-color .15s;
+  }
+  .d-icon:hover, .d-icon:focus-visible { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.3); outline: none; }
+  .d-icon .g { font-size: 26px; line-height: 1; }
+  .win {
+    position: absolute; display: flex; flex-direction: column; min-width: 260px; min-height: 200px;
+    background: var(--glass); backdrop-filter: blur(16px); border-radius: 12px;
+    border: 1px solid rgba(255,255,255,.65); box-shadow: var(--shadow); overflow: hidden; resize: both;
+  }
+  .win.active { box-shadow: 0 22px 54px rgba(7,14,26,.48), 0 0 0 1px rgba(37,99,235,.45); }
+  .win.min { display: none; }
+  .win.max { top: 0 !important; left: 0 !important; width: 100% !important; height: 100% !important; border-radius: 0; resize: none; }
+  .win-head {
+    height: 36px; padding: 0 10px 0 12px; background: var(--bar); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; cursor: grab; flex-shrink: 0;
+  }
+  .win-head:active { cursor: grabbing; }
+  .win-title { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+  .win-ctrls { display: flex; gap: 5px; }
+  .win-ctrls button {
+    width: 24px; height: 22px; border: none; border-radius: 6px; background: transparent;
+    color: var(--muted); font-size: 13px; cursor: pointer; display: grid; place-items: center;
+  }
+  .win-ctrls button:hover { background: rgba(20,32,51,.1); color: var(--ink); }
+  .win-ctrls button.close:hover { background: #ef4444; color: #fff; }
+  .win-body, .col { flex: 1; overflow: auto; display: flex; flex-direction: column; min-height: 0; }
+  .bar { display: flex; align-items: center; gap: 6px; padding: 7px 9px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.58); flex-shrink: 0; }
+  .path, .field {
+    flex: 1; min-width: 0; font: 500 12px var(--mono); padding: 4px 8px; background: #fff;
+    border: 1px solid var(--line); border-radius: 6px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; user-select: text;
+  }
+  .btn { padding: 4px 9px; font: 500 12px var(--ui); border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer; white-space: nowrap; }
+  .btn:hover { background: #eef4fc; border-color: rgba(37,99,235,.4); }
+  .btn.pri { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .fe-list { padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; flex: 1; overflow: auto; }
+  .fe-row { display: grid; grid-template-columns: 22px 1fr 66px 24px; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 7px; font-size: 13px; cursor: pointer; }
+  .fe-row:hover { background: rgba(37,99,235,.09); }
+  .fe-meta { font: 400 11px var(--mono); color: var(--muted); text-align: right; }
+  .fe-del { border: none; background: transparent; color: var(--muted); cursor: pointer; border-radius: 4px; }
+  .fe-del:hover { background: rgba(239,68,68,.14); color: #dc2626; }
+  .fe-empty { padding: 26px; text-align: center; color: var(--muted); font-size: 13px; }
+  .ed-area { flex: 1; border: none; padding: 12px; resize: none; outline: none; user-select: text; font: 400 13px/1.55 var(--mono); background: #fff; color: var(--ink); }
+  .term { flex: 1; background: var(--term-bg); color: var(--term-fg); padding: 10px 12px; font: 400 12.5px/1.5 var(--mono); overflow-y: auto; cursor: text; user-select: text; }
+  .t-line { white-space: pre-wrap; word-break: break-word; }
+  .t-line.err { color: #fca5a5; }
+  .t-line.dim { color: #7c93b0; }
+  .t-row { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+  .t-prompt { color: var(--term-p); white-space: nowrap; }
+  .t-in { flex: 1; background: transparent; border: none; outline: none; color: #fff; font: inherit; caret-color: var(--warm); }
+  .clock-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; padding: 10px 14px; }
+  .clock-dig { font: 600 25px/1 var(--mono); letter-spacing: .04em; }
+  .clock-date { font-size: 12.5px; color: var(--muted); }
+  .sw-box { display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); width: 100%; justify-content: center; }
+  .sw-time { font: 600 14px var(--mono); min-width: 74px; color: var(--accent); text-align: center; }
+  #taskbar {
+    height: 46px; background: rgba(15,25,40,.92); backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(255,255,255,.12); padding: 0 10px; display: flex; align-items: center; gap: 8px; position: relative; z-index: 9000;
+  }
+  #start-btn {
+    padding: 6px 12px; border: 1px solid rgba(255,255,255,.16); border-radius: 8px;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; font: 600 12.5px var(--ui); cursor: pointer; display: flex; align-items: center; gap: 6px;
+  }
+  #start-btn:hover { filter: brightness(1.1); }
+  #tasks { display: flex; align-items: center; gap: 6px; flex: 1; overflow-x: auto; }
+  .t-btn {
+    padding: 6px 11px; border: 1px solid transparent; border-radius: 7px; background: rgba(255,255,255,.08);
+    color: #dbe7f5; font: 500 12px var(--ui); cursor: pointer; display: flex; align-items: center; gap: 6px; position: relative; white-space: nowrap;
+  }
+  .t-btn:hover { background: rgba(255,255,255,.15); }
+  .t-btn.active { background: rgba(37,99,235,.34); border-color: rgba(147,197,253,.45); color: #fff; }
+  .t-btn::after { content: ""; position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); width: 14px; height: 2px; border-radius: 2px; background: var(--warm); opacity: .9; }
+  .t-btn.min::after { width: 5px; opacity: .45; }
+  #tray-clock { padding: 5px 10px; border: none; border-radius: 7px; background: transparent; color: #e2ecf8; font: 500 12px/1.25 var(--mono); text-align: right; cursor: pointer; }
+  #tray-clock:hover { background: rgba(255,255,255,.1); }
+  #launcher {
+    position: absolute; left: 10px; bottom: 54px; width: 210px; padding: 8px; background: rgba(20,32,51,.96);
+    backdrop-filter: blur(16px); border-radius: 12px; border: 1px solid rgba(255,255,255,.15); box-shadow: var(--shadow); display: none; z-index: 9500;
+  }
+  #launcher.open { display: flex; flex-direction: column; gap: 4px; }
+  .l-hdr { font-size: 11px; color: #8aa0bc; padding: 4px 8px 6px; text-transform: uppercase; letter-spacing: .08em; }
+  .l-item { border: none; background: transparent; color: #eef4fc; padding: 8px 10px; border-radius: 8px; font: 500 13px var(--ui); text-align: left; cursor: pointer; display: flex; align-items: center; gap: 9px; }
+  .l-item:hover { background: rgba(37,99,235,.35); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main id="desktop" aria-label="Desktop workspace">
+  <div class="icons">
+    <button class="d-icon" data-launch="explorer"><span class="g">📁</span><span>Files</span></button>
+    <button class="d-icon" data-launch="terminal"><span class="g">⌘</span><span>Terminal</span></button>
+    <button class="d-icon" data-launch="clock"><span class="g">◷</span><span>Clock</span></button>
+  </div>
+</main>
+<nav id="launcher" aria-label="App launcher">
+  <div class="l-hdr">Sora OS</div>
+  <button class="l-item" data-launch="explorer">📁 File Explorer</button>
+  <button class="l-item" data-launch="terminal">⌘ Terminal</button>
+  <button class="l-item" data-launch="clock">◷ Clock & Stopwatch</button>
+</nav>
+<footer id="taskbar">
+  <button id="start-btn" aria-expanded="false" aria-controls="launcher">◈ Sora</button>
+  <div id="tasks"></div>
+  <button id="tray-clock" title="Open Clock"></button>
+</footer>
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const mk = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+
+  // Shared virtual filesystem (synced live across Explorer, Editor, and Terminal)
+  const fs = {
+    type: "dir", children: {
+      home: { type: "dir", children: {
+        user: { type: "dir", children: {
+          Documents: { type: "dir", children: {
+            "welcome.txt": { type: "file", content: "Welcome to Sora OS!\n\nCreate or edit files here or in Terminal.\nAll changes sync live across apps." },
+            "todo.md": { type: "file", content: "- Drag and resize windows\n- Run `help` in Terminal\n- Try `echo hello > hi.txt`" }
+          }},
+          Projects: { type: "dir", children: {
+            "notes.txt": { type: "file", content: "Sora OS v1.0 — single-file browser desktop." }
+          }},
+          "readme.txt": { type: "file", content: "Double-click any file to view and edit it.\nUse the taskbar or Sora menu to launch apps." }
+        }}
+      }}
+    }
+  };
+  const fsListeners = new Set();
+  const notifyFS = () => fsListeners.forEach(fn => fn());
+  const normPath = (p, cwd = "/home/user") => {
+    const out = [];
+    for (const s of (p.startsWith("/") ? p : `${cwd}/${p}`).split("/")) {
+      if (!s || s === ".") continue;
+      s === ".." ? out.pop() : out.push(s);
+    }
+    return "/" + out.join("/");
+  };
+  const getNode = abs => abs.split("/").filter(Boolean).reduce((n, p) => (n && n.type === "dir" ? n.children[p] : null), fs);
+  const getParent = abs => { const parts = abs.split("/").filter(Boolean), name = parts.pop(); return { parent: getNode("/" + parts.join("/")), name }; };
+
+  // Window manager
+  const desktop = $("#desktop"), tasks = $("#tasks"), launcher = $("#launcher"), startBtn = $("#start-btn");
+  const wins = new Map();
+  let zTop = 10, seq = 0;
+
+  const renderTasks = () => {
+    tasks.innerHTML = "";
+    for (const w of wins.values()) {
+      const b = mk("button", `t-btn${w.active ? " active" : ""}${w.min ? " min" : ""}`);
+      b.append(mk("span", "", w.icon), mk("span", "", w.title));
+      b.onclick = () => w.min ? focusWin(w.id) : w.active ? minWin(w.id) : focusWin(w.id);
+      tasks.appendChild(b);
+    }
+  };
+  const focusTop = () => {
+    const top = [...wins.values()].filter(w => !w.min).sort((a, b) => b.z - a.z)[0];
+    top ? focusWin(top.id) : renderTasks();
+  };
+  const minWin = id => {
+    const w = wins.get(id); if (!w) return;
+    w.min = true; w.active = false; w.el.classList.add("min"); w.el.classList.remove("active");
+    focusTop();
+  };
+  const focusWin = id => {
+    for (const w of wins.values()) { w.active = w.id === id; w.el.classList.toggle("active", w.active); }
+    const w = wins.get(id);
+    if (w) { w.min = false; w.el.classList.remove("min"); w.z = ++zTop; w.el.style.zIndex = w.z; }
+    renderTasks();
+  };
+  function openWin({ key, title, icon, x, y, w, h, content, onClose }) {
+    if (key && wins.has(key)) { focusWin(key); return wins.get(key); }
+    const id = key || `w-${++seq}`, el = mk("section", "win");
+    const cx = Math.max(8, Math.min(x, Math.max(8, desktop.clientWidth - w - 8)));
+    const cy = Math.max(8, Math.min(y, Math.max(8, desktop.clientHeight - h - 8)));
+    el.style.cssText = `left:${cx}px;top:${cy}px;width:${w}px;height:${h}px;z-index:${++zTop}`;
+    el.innerHTML = `<header class="win-head"><div class="win-title"><span></span><span class="tl"></span></div><div class="win-ctrls"><button class="b-min" title="Minimize">−</button><button class="b-max" title="Maximize">□</button><button class="close" title="Close">×</button></div></header><div class="win-body"></div>`;
+    $(".win-title span", el).textContent = icon;
+    $(".tl", el).textContent = title;
+    $(".win-body", el).appendChild(content);
+    desktop.appendChild(el);
+
+    const win = { id, title, icon, el, min: false, active: true, z: zTop };
+    wins.set(id, win);
+    el.addEventListener("pointerdown", () => focusWin(id));
+
+    const head = $(".win-head", el);
+    head.addEventListener("dblclick", e => { if (!e.target.closest("button")) el.classList.toggle("max"); });
+    head.addEventListener("pointerdown", e => {
+      if (e.target.closest("button") || el.classList.contains("max")) return;
+      e.preventDefault(); focusWin(id);
+      const sx = e.clientX, sy = e.clientY, ox = el.offsetLeft, oy = el.offsetTop;
+      head.setPointerCapture(e.pointerId);
+      const move = ev => {
+        el.style.left = Math.max(-el.offsetWidth + 90, Math.min(desktop.clientWidth - 90, ox + ev.clientX - sx)) + "px";
+        el.style.top = Math.max(0, Math.min(desktop.clientHeight - 36, oy + ev.clientY - sy)) + "px";
+      };
+      const up = () => { head.removeEventListener("pointermove", move); head.removeEventListener("pointerup", up); };
+      head.addEventListener("pointermove", move); head.addEventListener("pointerup", up);
+    });
+    $(".b-min", el).onclick = () => minWin(id);
+    $(".b-max", el).onclick = () => el.classList.toggle("max");
+    $(".close", el).onclick = () => { if (onClose) onClose(); el.remove(); wins.delete(id); focusTop(); };
+    focusWin(id);
+    return win;
+  }
+
+  // App: File Editor
+  function openEditor(absPath) {
+    const node = getNode(absPath); if (!node || node.type !== "file") return;
+    const wrap = mk("div", "col");
+    wrap.innerHTML = `<div class="bar"><span class="path"></span><button class="btn pri save">Save</button></div><textarea class="ed-area" spellcheck="false"></textarea>`;
+    $(".path", wrap).textContent = absPath;
+    const area = $(".ed-area", wrap), save = $(".save", wrap);
+    area.value = node.content;
+    save.onclick = () => { node.content = area.value; save.textContent = "Saved"; setTimeout(() => save.textContent = "Save", 900); notifyFS(); };
+    openWin({ key: `ed:${absPath}`, title: absPath.split("/").pop(), icon: "📄", x: 200 + (seq % 4) * 24, y: 74 + (seq % 4) * 20, w: 410, h: 300, content: wrap });
+  }
+
+  // App: File Explorer
+  function openExplorer() {
+    let cwd = "/home/user";
+    const wrap = mk("div", "col");
+    wrap.innerHTML = `<div class="bar"><button class="btn up">↑ Up</button><div class="path"></div></div><div class="bar"><input class="field nn" placeholder="New file or folder name..."><button class="btn af">+ File</button><button class="btn ad">+ Folder</button></div><div class="fe-list"></div>`;
+    const pathEl = $(".path", wrap), listEl = $(".fe-list", wrap), nameIn = $(".nn", wrap);
+    const render = () => {
+      const dir = getNode(cwd);
+      if (!dir || dir.type !== "dir") { cwd = "/home/user"; return render(); }
+      pathEl.textContent = cwd; listEl.innerHTML = "";
+      const items = Object.entries(dir.children).sort((a, b) => a[1].type === b[1].type ? a[0].localeCompare(b[0]) : a[1].type === "dir" ? -1 : 1);
+      if (!items.length) { listEl.innerHTML = `<div class="fe-empty">This folder is empty.</div>`; return; }
+      for (const [name, item] of items) {
+        const row = mk("div", "fe-row"), meta = item.type === "dir" ? `${Object.keys(item.children).length} items` : `${item.content.length} B`;
+        row.innerHTML = `<span>${item.type === "dir" ? "📁" : "📄"}</span><span class="nm"></span><span class="fe-meta">${meta}</span><button class="fe-del" title="Delete">✕</button>`;
+        $(".nm", row).textContent = name;
+        row.ondblclick = () => { const p = normPath(name, cwd); item.type === "dir" ? (cwd = p, render()) : openEditor(p); };
+        $(".fe-del", row).onclick = e => { e.stopPropagation(); delete dir.children[name]; notifyFS(); };
+        listEl.appendChild(row);
+      }
+    };
+    const add = isDir => {
+      const name = nameIn.value.trim(); if (!name || name.includes("/")) return nameIn.focus();
+      getNode(cwd).children[name] = isDir ? { type: "dir", children: {} } : { type: "file", content: "" };
+      nameIn.value = ""; notifyFS();
+      if (!isDir) openEditor(normPath(name, cwd));
+    };
+    $(".up", wrap).onclick = () => { cwd = normPath("..", cwd); render(); };
+    $(".af", wrap).onclick = () => add(false);
+    $(".ad", wrap).onclick = () => add(true);
+    nameIn.addEventListener("keydown", e => { if (e.key === "Enter") add(false); });
+    fsListeners.add(render); render();
+    openWin({ key: "explorer", title: "File Explorer", icon: "📁", x: 114, y: 24, w: 465, h: 286, content: wrap, onClose: () => fsListeners.delete(render) });
+  }
+
+  // App: Terminal
+  function openTerminal() {
+    let cwd = "/home/user", hist = [], hIdx = 0;
+    const term = mk("div", "term");
+    term.innerHTML = `<div class="t-out"></div><div class="t-row"><span class="t-prompt"></span><input class="t-in" aria-label="Terminal command"></div>`;
+    const out = $(".t-out", term), pEl = $(".t-prompt", term), inp = $(".t-in", term);
+    const setPrompt = () => { pEl.textContent = `user@sora:${cwd.replace(/^\/home\/user/, "~")}$`; };
+    const print = (txt, cls = "") => { out.appendChild(mk("div", `t-line ${cls}`, txt)); term.scrollTop = term.scrollHeight; };
+    const cmds = {
+      help: () => print("Commands: help, ls, cd <dir>, pwd, cat <file>, mkdir <dir>, touch <file>, rm <name>, echo <text> [> file], open <app|file>, date, whoami, uname, clear"),
+      pwd: () => print(cwd),
+      whoami: () => print("user"),
+      uname: () => print("SoraOS 1.0 WebRuntime"),
+      date: () => print(new Date().toString()),
+      clear: () => { out.innerHTML = ""; },
+      echo: args => print(args.join(" ").replace(/^["']|["']$/g, "")),
+      ls: ([a]) => {
+        const n = getNode(a ? normPath(a, cwd) : cwd);
+        if (!n || n.type !== "dir") return print(`ls: cannot access '${a || cwd}'`, "err");
+        const names = Object.entries(n.children).map(([k, v]) => v.type === "dir" ? k + "/" : k).sort();
+        print(names.length ? names.join("  ") : "(empty)");
+      },
+      cd: ([a]) => {
+        const d = a ? normPath(a, cwd) : "/home/user", n = getNode(d);
+        if (!n || n.type !== "dir") return print(`cd: no such directory: ${a}`, "err");
+        cwd = d; setPrompt();
+      },
+      cat: ([a]) => {
+        const n = a && getNode(normPath(a, cwd));
+        n && n.type === "file" ? print(n.content) : print(`cat: ${a || ""}: no such file`, "err");
+      },
+      mkdir: ([a]) => mkEntry("mkdir", a, { type: "dir", children: {} }),
+      touch: ([a]) => mkEntry("touch", a, { type: "file", content: "" }),
+      rm: ([a]) => {
+        const { parent, name } = a ? getParent(normPath(a, cwd)) : {};
+        if (!parent || !(name in parent.children)) return print(`rm: cannot remove '${a || ""}'`, "err");
+        delete parent.children[name]; notifyFS();
+      },
+      open: ([a]) => {
+        if (apps[a]) return apps[a]();
+        const p = a && normPath(a, cwd), n = p && getNode(p);
+        n && n.type === "file" ? openEditor(p) : print(`open: '${a || ""}' not found`, "err");
+      }
+    };
+    const mkEntry = (cmd, a, node) => {
+      if (!a) return print(`${cmd}: missing operand`, "err");
+      const { parent, name } = getParent(normPath(a, cwd));
+      if (!parent || parent.type !== "dir" || !name) return print(`${cmd}: invalid path`, "err");
+      parent.children[name] = node; notifyFS();
+    };
+    const run = raw => {
+      const line = raw.trim(); print(`${pEl.textContent} ${line}`, "dim"); if (!line) return;
+      hist.push(line); hIdx = hist.length;
+      const redir = line.match(/^echo\s+(.+?)\s*>\s*(\S+)$/);
+      if (redir) return mkEntry("echo", redir[2], { type: "file", content: redir[1].replace(/^["']|["']$/g, "") });
+      const [cmd, ...args] = line.split(/\s+/);
+      cmds[cmd] ? cmds[cmd](args) : print(`${cmd}: command not found (type 'help')`, "err");
+    };
+    inp.addEventListener("keydown", e => {
+      if (e.key === "Enter") { run(inp.value); inp.value = ""; }
+      else if (e.key === "ArrowUp" && hIdx > 0) { e.preventDefault(); inp.value = hist[--hIdx]; }
+      else if (e.key === "ArrowDown") { e.preventDefault(); inp.value = hIdx < hist.length - 1 ? hist[++hIdx] : (hIdx = hist.length, ""); }
+    });
+    term.addEventListener("click", () => inp.focus());
+    setPrompt(); print("Sora OS Shell — type 'help' to list commands.", "dim");
+    openWin({ key: "terminal", title: "Terminal", icon: "⌘", x: 114, y: 328, w: 560, h: 270, content: term });
+    setTimeout(() => inp.focus(), 0);
+  }
+
+  // App: Clock & Stopwatch
+  function openClock() {
+    const wrap = mk("div", "clock-wrap");
+    const ticks = Array.from({ length: 12 }, (_, i) => `<line x1="60" y1="10" x2="60" y2="${i % 3 ? 15 : 18}" stroke="#334155" stroke-width="${i % 3 ? 1.5 : 2.5}" stroke-linecap="round" transform="rotate(${i * 30} 60 60)"/>`).join("");
+    wrap.innerHTML = `<svg width="118" height="118" viewBox="0 0 120 120" aria-label="Analog clock"><circle cx="60" cy="60" r="55" fill="#fff" stroke="#cbd5e1" stroke-width="2.5"/>${ticks}<line class="hh" x1="60" y1="60" x2="60" y2="30" stroke="#142033" stroke-width="3.6" stroke-linecap="round"/><line class="mh" x1="60" y1="60" x2="60" y2="20" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round"/><line class="sh" x1="60" y1="68" x2="60" y2="16" stroke="#f59e0b" stroke-width="1.4" stroke-linecap="round"/><circle cx="60" cy="60" r="3.4" fill="#142033"/></svg><div class="clock-dig"></div><div class="clock-date"></div><div class="sw-box"><span class="sw-time">00:00.0</span><button class="btn pri sw-t">Start</button><button class="btn sw-r">Reset</button></div>`;
+    const hh = $(".hh", wrap), mh = $(".mh", wrap), sh = $(".sh", wrap), dig = $(".clock-dig", wrap), dt = $(".clock-date", wrap), sw = $(".sw-time", wrap), swT = $(".sw-t", wrap);
+    let running = false, elapsed = 0, t0 = 0;
+    const tick = () => {
+      const d = new Date(), s = d.getSeconds(), m = d.getMinutes(), h = d.getHours() % 12;
+      hh.setAttribute("transform", `rotate(${h * 30 + m * 0.5} 60 60)`);
+      mh.setAttribute("transform", `rotate(${m * 6 + s * 0.1} 60 60)`);
+      sh.setAttribute("transform", `rotate(${s * 6} 60 60)`);
+      dig.textContent = d.toLocaleTimeString([], { hour12: false });
+      dt.textContent = d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+      if (running) {
+        const ms = elapsed + (performance.now() - t0);
+        sw.textContent = `${String(Math.floor(ms / 60000)).padStart(2, "0")}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, "0")}.${Math.floor((ms % 1000) / 100)}`;
+      }
+    };
+    swT.onclick = () => { running ? (elapsed += performance.now() - t0, running = false, swT.textContent = "Start") : (t0 = performance.now(), running = true, swT.textContent = "Pause"); };
+    $(".sw-r", wrap).onclick = () => { running = false; elapsed = 0; sw.textContent = "00:00.0"; swT.textContent = "Start"; };
+    tick(); const timer = setInterval(tick, 100);
+    openWin({ key: "clock", title: "Clock", icon: "◷", x: 604, y: 24, w: 290, h: 300, content: wrap, onClose: () => clearInterval(timer) });
+  }
+
+  // Launcher, tray clock & boot
+  const apps = { explorer: openExplorer, terminal: openTerminal, clock: openClock };
+  const launch = name => { launcher.classList.remove("open"); startBtn.setAttribute("aria-expanded", "false"); if (apps[name]) apps[name](); };
+  document.querySelectorAll("[data-launch]").forEach(b => b.addEventListener("click", () => launch(b.dataset.launch)));
+  startBtn.onclick = e => { e.stopPropagation(); startBtn.setAttribute("aria-expanded", String(launcher.classList.toggle("open"))); };
+  document.addEventListener("click", e => { if (!e.target.closest("#launcher") && !e.target.closest("#start-btn")) { launcher.classList.remove("open"); startBtn.setAttribute("aria-expanded", "false"); } });
+  const tray = $("#tray-clock");
+  tray.onclick = () => launch("clock");
+  const tickTray = () => { const d = new Date(); tray.innerHTML = `${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}<br><span style="font-size:10px;opacity:.75">${d.toLocaleDateString([], { month: "short", day: "numeric" })}</span>`; };
+  tickTray(); setInterval(tickTray, 1000);
+  openExplorer(); openClock(); openTerminal();
+})();
+</script>
+</body>
+</html>

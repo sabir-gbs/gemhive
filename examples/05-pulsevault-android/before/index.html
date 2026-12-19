@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PulseVault — Offline Encrypted Biometric & GPS Telemetry</title>
+<style>
+  :root {
+    --bg: #0c1013; --surf: #14191d; --surf2: #1c2328; --surf3: #252f36;
+    --pri: #7ad8c5; --on-pri: #00372e; --pri-c: #154f45; --sec: #b1ccc5;
+    --amb: #f3ba7e; --cor: #ff8f87; --txt: #e1e8ea; --mut: #8b9a9f; --out: #323e45;
+    --mono: ui-monospace, 'Roboto Mono', 'JetBrains Mono', monospace;
+    --sans: 'Roboto', system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: radial-gradient(circle at 20% 10%, #16262a 0%, #090c0e 65%); color: var(--txt); font-family: var(--sans); min-height: 100vh; display: grid; place-items: center; padding: 14px; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--pri); outline-offset: 2px; }
+  .phone { width: min(100%, 412px); height: min(856px, 95vh); background: var(--bg); border-radius: 36px; border: 2px solid #2b353c; position: relative; box-shadow: 0 28px 80px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,255,255,.04); display: flex; flex-direction: column; overflow: hidden; }
+  .status-bar { display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; padding: 12px 22px 6px; font: 12px/1 var(--mono); color: var(--sec); }
+  .cam { width: 12px; height: 12px; border-radius: 50%; background: #050708; border: 1px solid #222a30; }
+  .top-bar { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; padding: 8px 16px 12px; border-bottom: 1px solid rgba(255,255,255,.06); }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark { width: 34px; height: 34px; border-radius: 12px; background: var(--pri-c); color: var(--pri); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+  .brand h1 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+  .brand small { display: block; font-size: 11px; color: var(--mut); }
+  .top-actions { display: flex; gap: 6px; align-items: center; }
+  .chip { border: 1px solid var(--out); background: var(--surf2); color: var(--txt); border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .chip.offline { color: var(--amb); border-color: rgba(243,186,126,.38); }
+  .chip.online { color: var(--pri); border-color: rgba(122,216,197,.42); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .icon-btn { width: 32px; height: 32px; border-radius: 10px; border: 1px solid var(--out); background: var(--surf2); color: var(--sec); cursor: pointer; display: grid; place-items: center; }
+  .viewport { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: none; }
+  .tab { display: none; flex-direction: column; gap: 10px; }
+  .tab.active { display: flex; }
+  .card { background: var(--surf); border: 1px solid rgba(255,255,255,.06); border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .title { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--sec); font-weight: 700; }
+  .badge { font: 10px/1 var(--mono); padding: 4px 8px; border-radius: 999px; background: var(--surf3); color: var(--pri); }
+  .badge.warn { color: var(--amb); }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .kpi { background: var(--surf2); border-radius: 14px; padding: 9px 10px; display: flex; flex-direction: column; gap: 2px; }
+  .kpi span { font-size: 10px; color: var(--mut); text-transform: uppercase; letter-spacing: .04em; }
+  .kpi span i { text-transform: none; font-style: normal; }
+  .kpi strong { font: 600 15px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+  .kpi strong.bpm { color: var(--cor); font-size: 20px; }
+  .kpi strong.ok { color: var(--pri); }
+  .kpi strong.warn { color: var(--amb); }
+  canvas { width: 100%; border-radius: 14px; background: #0a1013; border: 1px solid rgba(122,216,197,.15); display: block; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--surf2); padding: 4px; border-radius: 12px; }
+  .seg button { border: none; background: transparent; color: var(--mut); padding: 6px; border-radius: 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  .seg button.active { background: var(--pri-c); color: var(--pri); }
+  .slider { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--sec); }
+  .slider div { display: flex; justify-content: space-between; font-family: var(--mono); }
+  input[type=range] { width: 100%; accent-color: var(--pri); cursor: pointer; }
+  .row { display: flex; gap: 8px; }
+  .btn { flex: 1; border: none; border-radius: 999px; padding: 10px 12px; font-size: 12px; font-weight: 600; cursor: pointer; background: var(--pri); color: var(--on-pri); }
+  .btn.tonal { background: var(--surf3); color: var(--txt); }
+  .btn:disabled { opacity: .42; cursor: not-allowed; }
+  .legend { display: flex; gap: 10px; font-size: 11px; color: var(--mut); align-items: center; }
+  .legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  .log { display: flex; flex-direction: column; gap: 6px; max-height: 224px; overflow-y: auto; scrollbar-width: none; }
+  .viewport::-webkit-scrollbar, .log::-webkit-scrollbar { display: none; }
+  .log-item { background: var(--surf2); border-radius: 12px; padding: 8px 10px; font: 11px/1.3 var(--mono); display: flex; justify-content: space-between; align-items: center; }
+  .log-item small { display: block; color: var(--mut); font-size: 10px; }
+  .nav { display: grid; grid-template-columns: repeat(3, 1fr); padding: 8px 12px 14px; flex-shrink: 0; background: var(--surf); border-top: 1px solid rgba(255,255,255,.06); }
+  .nav button { border: none; background: transparent; color: var(--mut); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; }
+  .nav .pill { width: 56px; height: 28px; border-radius: 999px; display: grid; place-items: center; font-size: 15px; }
+  .nav button.active { color: var(--pri); }
+  .nav button.active .pill { background: var(--pri-c); color: var(--pri); }
+  .lock { position: absolute; inset: 0; z-index: 20; padding: 48px 24px 28px; background: rgba(10,14,17,.93); backdrop-filter: blur(14px); display: flex; flex-direction: column; justify-content: space-between; transition: opacity .28s, visibility .28s; }
+  .lock.open { opacity: 0; visibility: hidden; pointer-events: none; }
+  .lock-head { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .shield { width: 60px; height: 60px; border-radius: 20px; background: var(--pri-c); color: var(--pri); border: 1px solid rgba(122,216,197,.35); display: grid; place-items: center; font-size: 26px; }
+  .lock-head p { font-size: 13px; color: var(--mut); line-height: 1.45; max-width: 280px; }
+  .sheet { background: var(--surf); border: 1px solid var(--out); border-radius: 28px; padding: 22px 18px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .fp { width: 74px; height: 74px; border-radius: 50%; border: 2px solid var(--pri); background: rgba(122,216,197,.1); color: var(--pri); cursor: pointer; display: grid; place-items: center; }
+  .fp.scan { animation: pulse .55s ease-in-out infinite; background: rgba(122,216,197,.25); }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(122,216,197,.45); } 100% { box-shadow: 0 0 0 16px rgba(122,216,197,0); } }
+  @media (prefers-reduced-motion: reduce) { .fp.scan, .lock { animation: none; transition: none; } }
+</style>
+</head>
+<body>
+<main class="phone" aria-label="PulseVault Android App">
+  <div class="status-bar">
+    <span id="clock">13:18</span><span class="cam" aria-hidden="true"></span><span>AES-GCM • 89%</span>
+  </div>
+  <header class="top-bar">
+    <div class="brand">
+      <div class="brand-mark">PV</div>
+      <div><h1>PulseVault</h1><small>StrongBox • SQLCipher v4</small></div>
+    </div>
+    <div class="top-actions">
+      <button class="chip offline" id="netBtn"><span class="dot"></span><span id="netTxt">Offline</span></button>
+      <button class="icon-btn" id="lockBtn" aria-label="Lock Vault" title="Lock Vault"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
+    </div>
+  </header>
+
+  <section class="viewport">
+    <div class="tab active" id="tab-live">
+      <article class="card">
+        <div class="head"><span class="title">Live ECG Lead-I</span><span class="badge">250 Hz • Live</span></div>
+        <canvas id="ecgCv" width="356" height="104"></canvas>
+        <div class="grid3">
+          <div class="kpi"><span>Heart Rate</span><strong class="bpm" id="bpmVal">72</strong></div>
+          <div class="kpi"><span>HRV RMSSD</span><strong class="ok" id="hrvVal">56 ms</strong></div>
+          <div class="kpi"><span>R-R Int</span><strong id="rrVal">833 ms</strong></div>
+        </div>
+        <div class="seg" role="group" aria-label="Workout Effort">
+          <button data-eff="rest" class="active">Rest</button>
+          <button data-eff="tempo">Tempo</button>
+          <button data-eff="peak">Threshold</button>
+        </div>
+      </article>
+      <article class="card">
+        <div class="head"><span class="title">GPS Route & Kalman Filter</span><span class="badge" id="fixBadge">3D Fix • 11 Sat</span></div>
+        <canvas id="mapCv" width="356" height="132"></canvas>
+        <div class="legend">
+          <span><i style="background:var(--amb)"></i>Raw GNSS</span>
+          <span><i style="background:var(--pri)"></i>Kalman</span>
+          <span style="margin-left:auto;font-family:var(--mono)" id="coordVal">45.5122, -122.6587</span>
+        </div>
+        <div class="grid3">
+          <div class="kpi"><span>Gain K</span><strong class="ok" id="kMini">0.29</strong></div>
+          <div class="kpi"><span>Error Cut</span><strong class="ok" id="cutMini">-64%</strong></div>
+          <div class="kpi"><span>Room Queue</span><strong class="warn" id="qMini">12</strong></div>
+        </div>
+      </article>
+    </div>
+
+    <div class="tab" id="tab-kalman">
+      <article class="card">
+        <div class="head"><span class="title">2D Kalman State Estimator</span><span class="badge">Const-Velocity</span></div>
+        <canvas id="mapCvLg" width="356" height="180"></canvas>
+        <div class="grid2">
+          <div class="kpi"><span>Kalman Gain (K)</span><strong class="ok" id="kfK">0.284</strong></div>
+          <div class="kpi"><span>Innovation (<i>‖ν‖</i>)</span><strong class="warn" id="kfInn">2.14 m</strong></div>
+          <div class="kpi"><span>Posterior <i>σ</i> (<i>√P</i>)</span><strong class="ok" id="kfP">1.08 m</strong></div>
+          <div class="kpi"><span>RMS Reduction</span><strong class="ok" id="kfRed">64.2%</strong></div>
+        </div>
+        <div class="slider">
+          <div><span>GNSS Noise R (Multipath)</span><span id="rLbl">4.0 m</span></div>
+          <input type="range" id="rIn" min="1" max="12" step="0.5" value="4">
+        </div>
+        <div class="slider">
+          <div><span>Process Noise Q (Agility)</span><span id="qLbl">0.35</span></div>
+          <input type="range" id="qIn" min="0.05" max="1.5" step="0.05" value="0.35">
+        </div>
+        <div class="row">
+          <button class="btn tonal" id="rawBtn">Hide Raw GNSS</button>
+          <button class="btn" id="spikeBtn">Inject Urban Canyon</button>
+        </div>
+      </article>
+    </div>
+
+    <div class="tab" id="tab-vault">
+      <article class="card">
+        <div class="head"><span class="title">Room DB • SQLCipher WAL</span><span class="badge warn" id="syncBadge">OFFLINE QUEUE</span></div>
+        <div class="grid3">
+          <div class="kpi"><span>Pending</span><strong class="warn" id="pendCnt">12</strong></div>
+          <div class="kpi"><span>Synced</span><strong class="ok" id="syncCnt">148</strong></div>
+          <div class="kpi"><span>WAL Size</span><strong id="walVal">43.6 KB</strong></div>
+        </div>
+        <div class="kpi">
+          <span>Hardware-Backed Keystore Alias</span>
+          <strong style="font-size:12px;color:var(--sec)">AES-256-GCM • pv_strongbox_key_v2</strong>
+        </div>
+        <div class="row">
+          <button class="btn" id="syncBtn">Flush Sync Queue</button>
+          <button class="btn tonal" id="snapBtn">Write Snapshot</button>
+        </div>
+      </article>
+      <article class="card">
+        <div class="head"><span class="title">Encrypted Packet Journal</span><span class="badge">SHA-256 OK</span></div>
+        <div class="log" id="pktLog"></div>
+      </article>
+    </div>
+  </section>
+
+  <nav class="nav" aria-label="Primary Navigation">
+    <button class="active" data-tab="live"><span class="pill">♥</span>Live</button>
+    <button data-tab="kalman"><span class="pill">⌖</span>Kalman</button>
+    <button data-tab="vault"><span class="pill">▤</span>Room DB</button>
+  </nav>
+
+  <div class="lock" id="lockOverlay" role="dialog" aria-modal="true" aria-label="Biometric Unlock">
+    <div class="lock-head">
+      <div class="shield"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div>
+      <h2>PulseVault Sealed</h2>
+      <p>ECG waveforms and GNSS routes are encrypted at rest with Android Keystore StrongBox.</p>
+    </div>
+    <div class="sheet">
+      <h3>Biometric Unlock</h3>
+      <span id="bioMsg" style="font-size:12px;color:var(--mut)">Touch the sensor to unwrap the SQLCipher key</span>
+      <button class="fp" id="fpBtn" aria-label="Unlock with Fingerprint">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M12 10a2 2 0 0 0-2 2c0 1.4-.2 3.2-1 5M14 13.5c0 2-.3 3.7-1.2 5.5"/>
+          <path d="M17.5 11.5a5.5 5.5 0 0 0-11 0c0 2.5-.5 4.7-1.5 6.5M8.5 7.5A5.5 5.5 0 0 1 18 11c0 2.7-.4 5-1.4 7"/>
+          <path d="M5 10.5A7.5 7.5 0 0 1 19.5 11"/>
+        </svg>
+      </button>
+      <span style="font:10px/1 var(--mono);color:var(--pri)">BIOMETRIC_STRONG • CLASS 3</span>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const S = {
+    open: false, online: false, targetBpm: 72, bpm: 72, phase: 0, ecgX: 0, ecgBuf: new Float32Array(356),
+    t: 0, showRaw: true, R: 4.0, Q: 0.35, spike: 0, kf: { x: 294, y: 92, vx: 0, vy: 0, P: 4, K: .3, inn: 0 },
+    raw: [], filt: [], rawSq: 0, filtSq: 0, n: 0, pending: 12, synced: 148, seq: 1154, pkts: []
+  };
+
+  // Biometric unlock & re-lock
+  $('fpBtn').addEventListener('click', () => {
+    $('fpBtn').classList.add('scan');
+    $('bioMsg').textContent = 'Unwrapping Keystore AES-256-GCM key…';
+    setTimeout(() => { S.open = true; $('fpBtn').classList.remove('scan'); $('lockOverlay').classList.add('open'); }, 450);
+  });
+  $('lockBtn').addEventListener('click', () => {
+    S.open = false; $('bioMsg').textContent = 'Vault re-locked • Key zeroed from RAM';
+    $('lockOverlay').classList.remove('open');
+  });
+
+  // Navigation, effort & Kalman controls
+  document.querySelectorAll('.nav button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.nav button').forEach(x => x.classList.toggle('active', x === b));
+    document.querySelectorAll('.tab').forEach(p => p.classList.toggle('active', p.id === 'tab-' + b.dataset.tab));
+  }));
+  const bpmMap = { rest: 72, tempo: 138, peak: 174 };
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('active', x === b));
+    S.targetBpm = bpmMap[b.dataset.eff];
+  }));
+  $('rIn').addEventListener('input', e => { S.R = +e.target.value; $('rLbl').textContent = S.R.toFixed(1) + ' m'; });
+  $('qIn').addEventListener('input', e => { S.Q = +e.target.value; $('qLbl').textContent = S.Q.toFixed(2); });
+  $('rawBtn').addEventListener('click', e => { S.showRaw = !S.showRaw; e.target.textContent = S.showRaw ? 'Hide Raw GNSS' : 'Show Raw GNSS'; });
+  $('spikeBtn').addEventListener('click', () => { S.spike = 28; });
+
+  // Offline Room DB + SQLCipher sync journal
+  const hex = n => [...Array(n)].map(() => (Math.random() * 16 | 0).toString(16)).join('');
+  const renderVault = () => {
+    $('qMini').textContent = $('pendCnt').textContent = S.pending;
+    $('syncCnt').textContent = S.synced;
+    $('walVal').textContent = (18.4 + S.pending * 2.1).toFixed(1) + ' KB';
+    $('syncBadge').textContent = S.online ? (S.pending ? 'SYNC READY' : 'ALL SYNCED') : 'OFFLINE QUEUE';
+    $('syncBadge').className = 'badge' + (S.online && !S.pending ? '' : ' warn');
+    $('syncBtn').disabled = !S.online || !S.pending;
+    $('pktLog').innerHTML = S.pkts.map(p =>
+      `<div class="log-item"><div>#${p.id} • ${p.bpm} BPM<small>${p.ts} • IV ${p.iv}</small></div>` +
+      `<span class="badge ${p.synced ? '' : 'warn'}">${p.synced ? 'SYNCED' : 'LOCAL'}</span></div>`
+    ).join('');
+  };
+  const pushPkt = (synced, count = true, secAgo = 0) => {
+    const ts = new Date(Date.now() - secAgo * 1000).toTimeString().slice(0, 8);
+    S.pkts.unshift({ id: ++S.seq, ts, bpm: Math.round(S.bpm), iv: '0x' + hex(8), synced });
+    if (S.pkts.length > 16) S.pkts.pop();
+    if (count) { if (synced) S.synced++; else S.pending++; }
+    renderVault();
+  };
+  const flushSync = () => {
+    if (!S.online || !S.pending) return;
+    $('syncBadge').textContent = 'SYNCING…';
+    setTimeout(() => { S.synced += S.pending; S.pending = 0; S.pkts.forEach(p => p.synced = true); renderVault(); }, 380);
+  };
+  $('netBtn').addEventListener('click', () => {
+    S.online = !S.online;
+    $('netBtn').className = 'chip ' + (S.online ? 'online' : 'offline');
+    $('netTxt').textContent = S.online ? 'LTE Sync' : 'Offline';
+    renderVault(); if (S.online && S.pending) flushSync();
+  });
+  $('syncBtn').addEventListener('click', flushSync);
+  $('snapBtn').addEventListener('click', () => pushPkt(false));
+  for (let i = 0; i < 6; i++) pushPkt(i < 3, false, (6 - i) * 14);
+
+  // Synthetic Lead-I ECG P-QRS-T waveform
+  const ecgAt = p =>
+    .12 * Math.exp(-(((p - .16) / .032) ** 2)) - .14 * Math.exp(-(((p - .27) / .011) ** 2)) +
+    1.05 * Math.exp(-(((p - .30) / .013) ** 2)) - .26 * Math.exp(-(((p - .335) / .014) ** 2)) +
+    .24 * Math.exp(-(((p - .54) / .055) ** 2)) + (Math.random() - .5) * .025;
+
+  const ecgCtx = $('ecgCv').getContext('2d');
+  for (let x = 0; x < 356; x++) { S.phase = (S.phase + (S.bpm / 60) * .0085) % 1; S.ecgBuf[x] = ecgAt(S.phase); }
+  const drawEcg = () => {
+    const w = 356, h = 104, mid = 64;
+    S.bpm += (S.targetBpm - S.bpm) * .04 + (Math.random() - .5) * .32;
+    for (let i = 0; i < 2; i++) { S.phase = (S.phase + (S.bpm / 60) * .0085) % 1; S.ecgBuf[S.ecgX] = ecgAt(S.phase); S.ecgX = (S.ecgX + 1) % w; }
+    ecgCtx.fillStyle = '#0a1013'; ecgCtx.fillRect(0, 0, w, h);
+    ecgCtx.strokeStyle = 'rgba(122,216,197,.07)'; ecgCtx.lineWidth = 1;
+    for (let x = 0; x < w; x += 20) { ecgCtx.beginPath(); ecgCtx.moveTo(x, 0); ecgCtx.lineTo(x, h); ecgCtx.stroke(); }
+    for (let y = 0; y < h; y += 20) { ecgCtx.beginPath(); ecgCtx.moveTo(0, y); ecgCtx.lineTo(w, y); ecgCtx.stroke(); }
+    ecgCtx.strokeStyle = '#7ad8c5'; ecgCtx.lineWidth = 1.8; ecgCtx.beginPath();
+    let pen = false;
+    for (let x = 0; x < w; x++) {
+      if ((x - S.ecgX + w) % w < 16) { pen = false; continue; }
+      const y = mid - S.ecgBuf[x] * 44;
+      if (!pen) { ecgCtx.moveTo(x, y); pen = true; } else ecgCtx.lineTo(x, y);
+    }
+    ecgCtx.stroke();
+    ecgCtx.fillStyle = '#ff8f87';
+    ecgCtx.beginPath(); ecgCtx.arc(S.ecgX, mid - S.ecgBuf[(S.ecgX - 1 + w) % w] * 44, 3.2, 0, Math.PI * 2); ecgCtx.fill();
+  };
+
+  // Live GPS route & 2D Kalman filter
+  const routeAt = t => ({ x: 178 + Math.cos(t) * 116 + Math.sin(t * 2) * 26, y: 80 + Math.sin(t) * 46 + Math.cos(t * 3) * 12 });
+  const drawMap = (cv, h) => {
+    const ctx = cv.getContext('2d'), w = 356, sy = h / 160;
+    ctx.fillStyle = '#0a1013'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.lineWidth = 1;
+    for (let x = 28; x < w; x += 44) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 24; y < h; y += 34) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    if (S.showRaw && S.raw.length > 1) {
+      ctx.strokeStyle = 'rgba(243,186,126,.48)'; ctx.lineWidth = 1.2; ctx.beginPath();
+      S.raw.forEach((p, i) => i ? ctx.lineTo(p.x, p.y * sy) : ctx.moveTo(p.x, p.y * sy)); ctx.stroke();
+    }
+    if (S.filt.length > 1) {
+      ctx.strokeStyle = '#7ad8c5'; ctx.lineWidth = 2.4; ctx.beginPath();
+      S.filt.forEach((p, i) => i ? ctx.lineTo(p.x, p.y * sy) : ctx.moveTo(p.x, p.y * sy)); ctx.stroke();
+      const hd = S.filt[S.filt.length - 1];
+      ctx.fillStyle = 'rgba(122,216,197,.22)'; ctx.beginPath(); ctx.arc(hd.x, hd.y * sy, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#7ad8c5'; ctx.beginPath(); ctx.arc(hd.x, hd.y * sy, 4, 0, Math.PI * 2); ctx.fill();
+    }
+  };
+  const stepGps = () => {
+    S.t += .034;
+    const tr = routeAt(S.t), sig = S.R * (S.spike > 0 ? 2.4 : 1);
+    if (S.spike > 0) S.spike--;
+    const gn = () => (Math.random() + Math.random() - 1) * sig * 2.8;
+    const zx = tr.x + gn(), zy = tr.y + gn(), kf = S.kf;
+    const px = kf.x + kf.vx, py = kf.y + kf.vy, Pp = kf.P + S.Q, K = Pp / (Pp + sig * sig);
+    const ix = zx - px, iy = zy - py, nx = px + K * ix, ny = py + K * iy;
+    kf.vx = (nx - kf.x) * .72 + kf.vx * .28; kf.vy = (ny - kf.y) * .72 + kf.vy * .28;
+    kf.x = nx; kf.y = ny; kf.P = (1 - K) * Pp; kf.K = K; kf.inn = Math.hypot(ix, iy) * .35;
+    S.raw.push({ x: zx, y: zy }); S.filt.push({ x: nx, y: ny });
+    if (S.raw.length > 160) { S.raw.shift(); S.filt.shift(); }
+    S.rawSq += (zx - tr.x) ** 2 + (zy - tr.y) ** 2; S.filtSq += (nx - tr.x) ** 2 + (ny - tr.y) ** 2; S.n++;
+    drawMap($('mapCv'), 132); drawMap($('mapCvLg'), 180);
+  };
+
+  setInterval(() => {
+    const b = Math.round(S.bpm);
+    $('bpmVal').textContent = b;
+    $('rrVal').textContent = Math.round(60000 / b) + ' ms';
+    $('hrvVal').textContent = Math.max(18, Math.round(88 - (b - 60) * .55 + (Math.random() - .5) * 4)) + ' ms';
+    stepGps();
+    const red = Math.max(0, (1 - Math.sqrt(S.filtSq / S.n) / (Math.sqrt(S.rawSq / S.n) || 1)) * 100);
+    $('kMini').textContent = S.kf.K.toFixed(2); $('kfK').textContent = S.kf.K.toFixed(3);
+    $('cutMini').textContent = '-' + red.toFixed(0) + '%'; $('kfRed').textContent = red.toFixed(1) + '%';
+    $('kfInn').textContent = S.kf.inn.toFixed(2) + ' m'; $('kfP').textContent = Math.sqrt(S.kf.P).toFixed(2) + ' m';
+    $('fixBadge').textContent = S.spike ? 'Multipath • Filtering' : '3D Fix • 11 Sat';
+    $('coordVal').textContent = (45.5122 + (S.kf.y - 80) * 4e-5).toFixed(4) + ', ' + (-122.6587 + (S.kf.x - 178) * 5e-5).toFixed(4);
+    $('clock').textContent = new Date().toTimeString().slice(0, 5);
+  }, 180);
+
+  for (let i = 0; i < 72; i++) stepGps();
+  setInterval(() => { if (S.open) pushPkt(S.online); }, 2600);
+  const loop = () => { drawEcg(); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

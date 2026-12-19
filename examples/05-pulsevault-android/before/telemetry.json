@@ -1,0 +1,12 @@
+{
+  "mode": "standalone_walled_before",
+  "model": "gemini-4-neon-high",
+  "prompt": "Build a complete single-file interactive Android app prototype in index.html called PulseVault: an offline-first encrypted biometric fitness and GPS telemetry Android app in Material 3 dark UI with biometric unlock, live ECG heart-rate waveform, GPS route map, offline Room DB sync status, and Kalman telemetry filter metrics. Keep it concise (~250-400 lines) and write it directly to index.html in the current directory.",
+  "duration_seconds": 321.74,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "thinking_tokens": 0,
+  "cache_read_tokens": 0,
+  "cache_hit_pct": 0.0,
+  "file_bytes": 23947
+}

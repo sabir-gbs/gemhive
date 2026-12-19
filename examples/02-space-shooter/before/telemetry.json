@@ -1,0 +1,8 @@
+{
+  "mode": "standalone_walled_before",
+  "model": "gemini-4-neon-high",
+  "prompt": "Build a complete single-file HTML5 Canvas Space Shooter arcade game in index.html with enemy waves, lasers, particle explosions, boss fight, score HUD, and smooth animation. Save it to index.html in the current directory.",
+  "duration_seconds": 235.0,
+  "file_bytes": 98773,
+  "notes": "Completed inside isolated /tmp/gemhive-before-walled/02-space-shooter/ with zero GemHive hooks, rules, or prompts."
+}
