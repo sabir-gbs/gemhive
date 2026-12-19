@@ -20,8 +20,11 @@ from runner.naming import NamingViolationError, validate_kebab_name
 from runner.swarm_runner import (
     build_agy_command,
     load_config,
+    load_run_checkpoint,
     parse_agy_json_output,
     parse_quota_status,
+    partition_conflict_free_batches,
+    save_run_checkpoint,
     validate_repo_assets,
 )
 from runner.virtual_wall_hook import evaluate_hook
@@ -132,13 +135,26 @@ class TestPreToolHook(unittest.TestCase):
         res = evaluate_hook({"toolCall": {"name": "write_file", "args": {"Path": "foo.md"}}}, {})
         self.assertEqual(res["decision"], "allow")
 
-    def test_denies_read_only_roles_on_write(self) -> None:
+    def test_denies_read_only_roles_on_write_and_shell(self) -> None:
         for role in ("orchestrator", "auditor", "judge", "triage"):
             res = evaluate_hook(
                 {"toolCall": {"name": "edit_file", "args": {"Path": "gemini-workflow.md"}}},
                 {"GEMINI_WALL_ROLE": role},
             )
             self.assertEqual(res["decision"], "deny")
+            cmd_res = evaluate_hook(
+                {"toolCall": {"name": "run_command", "args": {"CommandLine": "sed -i 's/a/b/' foo"}}},
+                {"GEMINI_WALL_ROLE": role},
+            )
+            self.assertEqual(cmd_res["decision"], "deny")
+
+    def test_denies_builder_shell_access_to_protected_eval_paths(self) -> None:
+        env = {"GEMINI_WALL_ROLE": "coder", "GEMINI_WALL_OWNED_PATHS": "src/worker.py"}
+        res = evaluate_hook(
+            {"toolCall": {"name": "run_command", "args": {"CommandLine": "rm -rf tests/evals/test_core.py"}}},
+            env,
+        )
+        self.assertEqual(res["decision"], "deny")
 
     def test_denies_builder_on_protected_eval_or_outside_owned_paths(self) -> None:
         env = {"GEMINI_WALL_ROLE": "coder", "GEMINI_WALL_OWNED_PATHS": "src/worker.py"}
@@ -235,10 +251,52 @@ class TestSwarmRunnerConfigAndQuota(unittest.TestCase):
         self.assertIn("--mode", cmd)
         self.assertIn("plan", cmd)
         self.assertIn("--sandbox", cmd)
+        self.assertIn("--dangerously-skip-permissions", cmd)
+        self.assertNotIn("--disable-slash-commands", cmd)
         self.assertIn("--json-schema", cmd)
 
-        parsed = parse_agy_json_output(json.dumps({"status": "SUCCESS", "response": "{\"ok\": true}"}))
-        self.assertEqual(parsed, {"ok": True})
+        # Prefers native structured_output even when response contains multiple concatenated attempts
+        structured = parse_agy_json_output(
+            json.dumps(
+                {
+                    "status": "SUCCESS",
+                    "response": '{"bad": 1}\n{"bad": 2}\n',
+                    "structured_output": {"task_name": "fix-readme-typo", "ok": True},
+                }
+            )
+        )
+        self.assertEqual(structured, {"task_name": "fix-readme-typo", "ok": True})
+
+        # Fallback parses last valid JSON object when structured_output is absent
+        fallback = parse_agy_json_output(
+            json.dumps({"status": "SUCCESS", "response": '{"first": 1}\n{"second": 2}\n'})
+        )
+        self.assertEqual(fallback, {"second": 2})
+
+        # Raises cleanly when headless tool permissions blocked all output
+        with self.assertRaises(RuntimeError):
+            parse_agy_json_output(
+                json.dumps({"status": "SUCCESS", "response": "", "denied_actions": [{"action": "command"}]})
+            )
+
+    def test_conflict_free_parallel_remediation_batching(self) -> None:
+        work_order = [
+            {"task_name": "fix-auth-lock", "location": "src/auth.py:12"},
+            {"task_name": "fix-cache-ttl", "location": "src/cache.py:44"},
+            {"task_name": "fix-auth-token", "location": "src/auth.py:88"},
+        ]
+        batches = partition_conflict_free_batches(work_order, ["fallback.md"])
+        self.assertEqual(len(batches), 2)
+        self.assertEqual([i["task_name"] for i, _ in batches[0]], ["fix-auth-lock", "fix-cache-ttl"])
+        self.assertEqual([i["task_name"] for i, _ in batches[1]], ["fix-auth-token"])
+
+    def test_checkpoint_save_and_resume_roundtrip(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            state_dir = Path(tmp)
+            payload = {"session_name": "audit-gemini-workflow-spec", "tier": "Complex", "rounds": [{"round_num": 1}]}
+            saved = save_run_checkpoint(state_dir, "audit-gemini-workflow-spec", payload)
+            loaded = load_run_checkpoint(saved)
+            self.assertEqual(loaded, payload)
 
 
 if __name__ == "__main__":

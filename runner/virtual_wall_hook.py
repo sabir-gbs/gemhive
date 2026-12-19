@@ -10,6 +10,7 @@ from __future__ import annotations
 import fnmatch
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -23,7 +24,12 @@ READ_ONLY_ROLES = {
     "context-compactor",
 }
 WRITE_TOOLS = {"write_file", "edit_file", "multi_replace_file_content", "replace_file_content"}
+COMMAND_TOOLS = {"run_command"}
 DEFAULT_PROTECTED_GLOBS = ("tests/evals/**", ".gemini-wall/**")
+PROTECTED_CMD_PATTERNS = (
+    re.compile(r"tests/evals/"),
+    re.compile(r"\.gemini-wall/"),
+)
 
 
 def _extract_target_path(args: dict) -> str | None:
@@ -54,14 +60,28 @@ def evaluate_hook(payload: dict, env: dict[str, str]) -> dict:
     args = tool_call.get("args") or {}
     cwd = str(payload.get("cwd") or env.get("PWD") or "")
 
-    # 1. Read-only roles (including Orchestrator, Auditor, Judge) can NEVER write files.
-    if role in READ_ONLY_ROLES and tool_name in WRITE_TOOLS:
+    # 1. Read-only roles (including Orchestrator, Auditor, Judge) can NEVER write files or run shell commands.
+    if role in READ_ONLY_ROLES and (tool_name in WRITE_TOOLS or tool_name in COMMAND_TOOLS):
         return {
             "decision": "deny",
-            "reason": f"VIRTUAL_WALL_VIOLATION: Role '{role}' is read-only and forbidden from using '{tool_name}'.",
+            "reason": (
+                f"VIRTUAL_WALL_VIOLATION: Role '{role}' is strictly read-only and forbidden "
+                f"from using '{tool_name}'."
+            ),
         }
 
-    # 2. Check target path for write tools on builder roles.
+    # 2. Check shell commands from builder roles against protected eval/wall paths.
+    if tool_name in COMMAND_TOOLS and role != "qa-engineer":
+        cmd_line = str(args.get("CommandLine") or args.get("command") or "")
+        if any(pat.search(cmd_line) for pat in PROTECTED_CMD_PATTERNS):
+            return {
+                "decision": "deny",
+                "reason": (
+                    f"CHEAT_VIOLATION: Role '{role}' cannot access protected eval/wall paths via '{tool_name}'."
+                ),
+            }
+
+    # 3. Check target path for write tools on builder roles.
     if tool_name in WRITE_TOOLS:
         raw_target = _extract_target_path(args)
         if raw_target:

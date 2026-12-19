@@ -5,8 +5,10 @@ runtime:
   cli: "agy"
   billing_plan: "gemini-4-monthly-subscription"
   quota_check_cmd: ["agy", "usage", "--json"]
-  disable_slash_commands: true
+  disable_slash_commands: false
+  headless_auto_approve_with_hook_wall: true
   output_format: "json"
+  state_dir: ".gemini-wall/runs"
   conversation_service_endpoint: "product.v1.ConversationService/UpdateConversation"
 
 swarm:

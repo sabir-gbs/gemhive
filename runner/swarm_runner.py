@@ -4,7 +4,8 @@
 Runs 100% on the Gemini 4 monthly subscription plan via Antigravity CLI (`agy`).
 Enforces Virtual Wall (`STRICT_100_PERCENT`), Max-12 swarm / Max-4 Neon semaphores,
 `agy usage --json` quota-adaptive throttling, 10-criteria deterministic Python scoring,
-Judge finality, and purpose-driven kebab-case live session renaming.
+Judge finality, state checkpointing/resume, disjoint parallel remediation, automatic
+rollback on cheat violations, and purpose-driven kebab-case live session renaming.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ import os
 import subprocess
 import sys
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 from typing import Any, Sequence
@@ -37,7 +39,6 @@ from runner.wall import (
     lock_judge_ruling,
     scan_diff_for_cheating,
     seal_direct_audit_pipe,
-    verify_disjoint_ownership,
     verify_requester_actor_wall,
 )
 
@@ -54,6 +55,11 @@ class QuotaStatus:
     max_swarm: int
     max_neon: int
     paused: bool
+
+
+def _log_progress(msg: str) -> None:
+    ts = datetime.now(timezone.utc).strftime("%H:%M:%S")
+    print(f"[{ts}Z] {msg}", file=sys.stderr, flush=True)
 
 
 def load_config(config_path: Path = REPO_ROOT / "workflow-config.yaml") -> dict[str, Any]:
@@ -137,7 +143,10 @@ def compose_role_prompt(
     role_prompt_path = repo_root / config["roles"][role_name]["prompt"]
     role_text = role_prompt_path.read_text(encoding="utf-8")
     payload_json = json.dumps(payload, indent=2, sort_keys=True)
-    return f"{base_text}\n\n---\n\n{role_text}\n\n---\n\n## Input Handoff Payload (SCHEMA_ONLY)\n```json\n{payload_json}\n```\n"
+    return (
+        f"{base_text}\n\n---\n\n{role_text}\n\n---\n\n"
+        f"## Input Handoff Payload (SCHEMA_ONLY)\n```json\n{payload_json}\n```\n"
+    )
 
 
 def build_agy_command(
@@ -178,27 +187,116 @@ def build_agy_command(
     ]
     if role_cfg.get("sandbox", True):
         cmd.append("--sandbox")
-    if config["runtime"].get("disable_slash_commands", True):
+    if config["runtime"].get("headless_auto_approve_with_hook_wall", True):
+        cmd.append("--dangerously-skip-permissions")
+    if config["runtime"].get("disable_slash_commands", False):
         cmd.append("--disable-slash-commands")
     return cmd, model_id
 
 
 def parse_agy_json_output(raw_stdout: str) -> dict[str, Any]:
-    """Extract and parse the schema-validated JSON payload from `agy --output-format json`."""
+    """Extract and parse the schema-validated JSON payload from `agy --output-format json`.
+
+    Prefers `envelope["structured_output"]` (populated directly by `agy --json-schema`
+    after native validation/retries), falling back cleanly to the last JSON object in
+    `envelope["response"]`.
+    """
     envelope = json.loads(raw_stdout)
-    if isinstance(envelope, dict) and "response" in envelope:
-        resp = envelope["response"]
-        if isinstance(resp, dict):
-            return resp
-        if isinstance(resp, str):
-            text = resp.strip()
-            if text.startswith("```"):
-                lines = text.splitlines()
-                text = "\n".join(lines[1:-1] if lines[-1].strip() == "```" else lines[1:])
-            return json.loads(text)
     if isinstance(envelope, dict):
+        if isinstance(envelope.get("structured_output"), dict):
+            return envelope["structured_output"]
+        if envelope.get("denied_actions") and not envelope.get("response"):
+            raise RuntimeError(f"agy headless call blocked by denied_actions={envelope['denied_actions']}")
+        if "response" in envelope:
+            resp = envelope["response"]
+            if isinstance(resp, dict):
+                return resp
+            if isinstance(resp, str):
+                text = resp.strip()
+                if text.startswith("```"):
+                    lines = text.splitlines()
+                    text = "\n".join(lines[1:-1] if lines[-1].strip() == "```" else lines[1:])
+                decoder = json.JSONDecoder()
+                idx = 0
+                last_obj: dict[str, Any] | None = None
+                while idx < len(text):
+                    next_brace = text.find("{", idx)
+                    if next_brace == -1:
+                        break
+                    try:
+                        obj, end = decoder.raw_decode(text, next_brace)
+                        if isinstance(obj, dict):
+                            last_obj = obj
+                        idx = end
+                    except json.JSONDecodeError:
+                        idx = next_brace + 1
+                if last_obj is not None:
+                    return last_obj
         return envelope
     raise ValueError(f"Unexpected agy JSON output structure: {type(envelope)}")
+
+
+def _extract_item_target_file(item: dict[str, Any], default_paths: Sequence[str]) -> str:
+    """Resolve the primary target file path from a work-order item's `location`."""
+    loc = str(item.get("location", "")).strip()
+    if loc:
+        candidate = loc.split(":", 1)[0].split("#", 1)[0].strip()
+        if candidate and not candidate.startswith("Section"):
+            return Path(candidate).as_posix()
+    return Path(default_paths[0]).as_posix() if default_paths else "workspace"
+
+
+def partition_conflict_free_batches(
+    work_order: Sequence[dict[str, Any]],
+    default_paths: Sequence[str],
+) -> list[list[tuple[dict[str, Any], list[str]]]]:
+    """Group work-order items into parallel waves with strictly disjoint target files.
+
+    Items touching different files execute concurrently in the same wave; items touching
+    the same file are placed in sequential waves to prevent merge collisions.
+    """
+    batches: list[list[tuple[dict[str, Any], list[str]]]] = []
+    for item in work_order:
+        target = _extract_item_target_file(item, default_paths)
+        placed = False
+        for batch in batches:
+            batch_files = {f for _, paths in batch for f in paths}
+            if target not in batch_files:
+                batch.append((item, [target]))
+                placed = True
+                break
+        if not placed:
+            batches.append([(item, [target])])
+    return batches
+
+
+def rollback_workspace_paths(workspace: Path, paths: Sequence[str]) -> None:
+    """Rollback tainted diffs on CheatViolationError (`rollback_tainted_diff: true`)."""
+    if not paths:
+        return
+    subprocess.run(
+        ["git", "checkout", "--", *[str(p) for p in paths]],
+        cwd=str(workspace),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def save_run_checkpoint(
+    state_dir: Path,
+    session_name: str,
+    state: dict[str, Any],
+) -> Path:
+    run_dir = state_dir / session_name
+    run_dir.mkdir(parents=True, exist_ok=True)
+    state_path = run_dir / "state.json"
+    state_path.write_text(json.dumps(state, indent=2, sort_keys=True), encoding="utf-8")
+    return state_path
+
+
+def load_run_checkpoint(state_path: Path) -> dict[str, Any]:
+    return json.loads(state_path.read_text(encoding="utf-8"))
 
 
 class SwarmController:
@@ -267,6 +365,7 @@ class SwarmController:
         backoff_schedule = [5, 15]
 
         async def _run_once() -> dict[str, Any]:
+            _log_progress(f"spawn role={role_name} actor={actor_name} model={model_id}")
             proc = await asyncio.create_subprocess_exec(
                 *cmd,
                 cwd=str(self.workspace),
@@ -295,6 +394,7 @@ class SwarmController:
                 return await _guarded()
             except Exception as exc:  # noqa: BLE001
                 last_err = exc
+                _log_progress(f"retry {attempt + 1}/{max_retries} role={role_name} actor={actor_name}: {exc}")
                 if attempt < max_retries:
                     await asyncio.sleep(backoff_schedule[min(attempt, len(backoff_schedule) - 1)])
         assert last_err is not None
@@ -341,6 +441,7 @@ async def run_audit_workflow(
     config: dict[str, Any],
     authorize_critical_quota: bool = False,
     authorized_extra_rounds: int = 0,
+    resume_state_path: Path | None = None,
     dry_run: bool = False,
 ) -> dict[str, Any]:
     """Execute the end-to-end Gemini 4 multi-agent workflow with Virtual Wall & Python scoring."""
@@ -381,51 +482,77 @@ async def run_audit_workflow(
 
     eff_swarm = quota.max_swarm if not quota.paused else 3
     eff_neon = quota.max_neon if not quota.paused else 1
-    controller = SwarmController(config, workspace, max_swarm=eff_swarm, max_neon=eff_neon)
-
-    # 1. Triage
-    triage = await controller.invoke_role(
-        requester_id="harness-entry",
-        actor_name="triage-request-router",
-        role_name="triage",
-        tier="Low",
-        payload={"objective": objective, "target_paths": list(target_paths)},
+    _log_progress(
+        f"quota band={quota.band} used={quota.used_pct}% (swarm={eff_swarm}, neon={eff_neon})"
     )
-    session_name = validate_kebab_name(triage["session_name"], kind="session")
-    tier = triage["complexity"]
-    rename_live_session(session_name)
+    controller = SwarmController(config, workspace, max_swarm=eff_swarm, max_neon=eff_neon)
+    state_root = workspace / config["runtime"].get("state_dir", ".gemini-wall/runs")
 
-    # 2. Orchestrator hard-eval checklist & auditor shard plan (Medium / Complex)
-    if tier in {"Medium", "Complex"}:
-        plan = await controller.invoke_role(
-            requester_id="triage-request-router",
-            actor_name="orchestrator-eval-planner",
-            role_name="orchestrator",
-            tier=tier,
-            payload={
-                "session_name": session_name,
-                "objective": objective,
-                "target_paths": list(target_paths),
-                "triage": triage,
-            },
-        )
-        hard_evals = [ev for t in plan["tasks"] for ev in t["hard_evals"]]
-        shards = plan["auditor_shards"] or [
-            {"subagent_name": "auditor-spec-correctness", "lens": "correctness-and-evals", "scope_paths": list(target_paths), "security_shard": False}
-        ]
+    if resume_state_path is not None:
+        prior = load_run_checkpoint(resume_state_path)
+        session_name = prior["session_name"]
+        tier = prior["tier"]
+        hard_evals = prior["hard_evals"]
+        shards = prior["shards"]
+        rounds = [RoundScoreRecord(**r) for r in prior["rounds"]]
+        round_num = len(rounds) + 1
+        _log_progress(f"resumed session={session_name} tier={tier} at Round {round_num}")
     else:
-        hard_evals = triage["compact_hard_evals"]
-        shards = [
-            {"subagent_name": "auditor-simple-check", "lens": "compact-eval-verification", "scope_paths": list(target_paths), "security_shard": False}
-        ]
+        # 1. Triage
+        triage = await controller.invoke_role(
+            requester_id="harness-entry",
+            actor_name="triage-request-router",
+            role_name="triage",
+            tier="Low",
+            payload={"objective": objective, "target_paths": list(target_paths)},
+        )
+        session_name = validate_kebab_name(triage["session_name"], kind="session")
+        tier = triage["complexity"]
+        rename_live_session(session_name)
+        _log_progress(f"triage complete session={session_name} complexity={tier}")
 
-    # 3. Audit -> Judge -> Remediation rounds (1 Low, up to 2 Med, up to 3 Complex + optional 3)
-    rounds: list[RoundScoreRecord] = []
-    round_num = 1
+        # 2. Orchestrator hard-eval checklist & auditor shard plan (Medium / Complex)
+        if tier in {"Medium", "Complex"}:
+            plan = await controller.invoke_role(
+                requester_id="triage-request-router",
+                actor_name="orchestrator-eval-planner",
+                role_name="orchestrator",
+                tier=tier,
+                payload={
+                    "session_name": session_name,
+                    "objective": objective,
+                    "target_paths": list(target_paths),
+                    "triage": triage,
+                },
+            )
+            hard_evals = [ev for t in plan["tasks"] for ev in t["hard_evals"]]
+            shards = plan["auditor_shards"] or [
+                {
+                    "subagent_name": "auditor-spec-correctness",
+                    "lens": "correctness-and-evals",
+                    "scope_paths": list(target_paths),
+                    "security_shard": False,
+                }
+            ]
+        else:
+            hard_evals = triage["compact_hard_evals"]
+            shards = [
+                {
+                    "subagent_name": "auditor-simple-check",
+                    "lens": "compact-eval-verification",
+                    "scope_paths": list(target_paths),
+                    "security_shard": False,
+                }
+            ]
+        rounds = []
+        round_num = 1
+
     gate_status = "NEXT_ROUND"
+    state_path: Path | None = None
 
     while gate_status == "NEXT_ROUND":
-        # Parallel Auditor Swarm (fresh context, blind scoring, read-only)
+        _log_progress(f"[R{round_num}] launching Auditor Swarm ({len(shards)} shards)")
+
         async def _run_auditor(shard: dict[str, Any]) -> dict[str, Any]:
             return await controller.invoke_role(
                 requester_id="orchestrator-eval-planner",
@@ -447,13 +574,32 @@ async def run_audit_workflow(
         sealed_pipe = seal_direct_audit_pipe(audit_reports)
         raw_before_criteria = aggregate_swarm_criteria(audit_reports, strategy="min")
 
+        run_dir = state_root / session_name
+        run_dir.mkdir(parents=True, exist_ok=True)
+        (run_dir / f"round-{round_num}-audit-pipe.json").write_text(
+            json.dumps(sealed_pipe, indent=2, sort_keys=True), encoding="utf-8"
+        )
+
         if tier == "Low":
             record = build_round_record(round_num, raw_before_criteria, raw_before_criteria)
             rounds.append(record)
             gate_status = evaluate_round_gate("Low", round_num, record.score_after)
+            state_path = save_run_checkpoint(
+                state_root,
+                session_name,
+                {
+                    "session_name": session_name,
+                    "tier": tier,
+                    "hard_evals": hard_evals,
+                    "shards": shards,
+                    "gate_status": gate_status,
+                    "rounds": [r.__dict__ for r in rounds],
+                },
+            )
             break
 
         # Direct Audit -> Higher-Quality Judge (FINAL_BINDING anti-slop triage)
+        _log_progress(f"[R{round_num}] invoking Judge anti-slop triage (pipe={sealed_pipe['bundle_sha256'][:12]})")
         judge_ruling = await controller.invoke_role(
             requester_id="auditor-swarm-pipe",
             actor_name=f"judge-{session_name[:20]}-r{round_num}".rstrip("-"),
@@ -468,10 +614,19 @@ async def run_audit_workflow(
             },
         )
         locked_ruling = lock_judge_ruling(judge_ruling)
+        (run_dir / f"round-{round_num}-judge-ruling.json").write_text(
+            json.dumps(locked_ruling, indent=2, sort_keys=True), encoding="utf-8"
+        )
+
         calibrated_before = judge_ruling["calibrated_criteria_scores"]
         before_score = compute_total_score(calibrated_before)
         work_order = judge_ruling["binding_work_order"]
         crit_count = sum(1 for item in work_order if item["judge_severity"] == "CRITICAL")
+        _log_progress(
+            f"[R{round_num}] Judge calibrated Before={before_score}/100 | "
+            f"work_order={len(work_order)} deferred_low={len(judge_ruling['deferred_low'])} "
+            f"ignored_slop={len(judge_ruling['ignored_slop'])}"
+        )
 
         # Early-stop if Judge-calibrated score already achieves target with 0 CRITICAL
         pre_gate = evaluate_round_gate(
@@ -485,39 +640,59 @@ async def run_audit_workflow(
             record = build_round_record(round_num, calibrated_before, calibrated_before, judge_ruling)
             rounds.append(record)
             gate_status = pre_gate if pre_gate != "NEXT_ROUND" else "DONE_EARLY_STOP"
-            break
-
-        # Execute Judge's FINAL_BINDING work order via Worker Swarm under EvalLock
-        eval_lock = EvalLock.create(hard_evals, workspace)
-        verify_disjoint_ownership({item["task_name"]: target_paths for item in work_order[:1]})
-
-        # Note: if multiple items target the same file (e.g., gemini-workflow.md), serialize writes cleanly
-        # to avoid merge conflict while keeping disjoint files parallel!
-        for item in work_order:
-            worker_role = item["assigned_role"]
-            raw_slug = f"{worker_role}-{item['task_name']}"
-            worker_name = raw_slug[:32].rstrip("-")
-            await controller.invoke_role(
-                requester_id="judge-binding-order",
-                actor_name=worker_name[:32].rstrip("-"),
-                role_name=worker_role,
-                tier=item["assigned_complexity"],
-                owned_paths=target_paths,
-                payload={
+            state_path = save_run_checkpoint(
+                state_root,
+                session_name,
+                {
                     "session_name": session_name,
-                    "ruling_sha256": locked_ruling["ruling_sha256"],
-                    "work_order_item": item,
-                    "owned_paths": list(target_paths),
+                    "tier": tier,
+                    "hard_evals": hard_evals,
+                    "shards": shards,
+                    "gate_status": gate_status,
+                    "rounds": [r.__dict__ for r in rounds],
                 },
             )
+            break
 
-        # Virtual Wall post-write verification
-        eval_lock.verify(hard_evals, workspace)
-        cheat_hits = scan_diff_for_cheating(_git_diff(workspace))
-        if cheat_hits:
-            raise CheatViolationError(f"CHEAT_VIOLATION detected in diff: {cheat_hits}")
+        # Execute Judge's FINAL_BINDING work order in conflict-free parallel batches under EvalLock
+        eval_lock = EvalLock.create(hard_evals, workspace)
+        batches = partition_conflict_free_batches(work_order, target_paths)
+        _log_progress(f"[R{round_num}] executing {len(work_order)} binding remediations across {len(batches)} parallel wave(s)")
+
+        try:
+            for wave_idx, batch in enumerate(batches, start=1):
+                async def _run_remediation(item: dict[str, Any], owned: list[str]) -> dict[str, Any]:
+                    worker_role = item["assigned_role"]
+                    worker_name = f"{worker_role}-{item['task_name']}"[:32].rstrip("-")
+                    return await controller.invoke_role(
+                        requester_id="judge-binding-order",
+                        actor_name=worker_name,
+                        role_name=worker_role,
+                        tier=item["assigned_complexity"],
+                        owned_paths=owned,
+                        payload={
+                            "session_name": session_name,
+                            "ruling_sha256": locked_ruling["ruling_sha256"],
+                            "work_order_item": item,
+                            "owned_paths": owned,
+                        },
+                    )
+
+                _log_progress(f"[R{round_num}] remediation wave {wave_idx}/{len(batches)} ({len(batch)} concurrent worker(s))")
+                await asyncio.gather(*[_run_remediation(item, owned) for item, owned in batch])
+
+            # Virtual Wall post-write verification
+            eval_lock.verify(hard_evals, workspace)
+            cheat_hits = scan_diff_for_cheating(_git_diff(workspace))
+            if cheat_hits:
+                raise CheatViolationError(f"CHEAT_VIOLATION detected in diff: {cheat_hits}")
+        except CheatViolationError:
+            _log_progress(f"[R{round_num}] CHEAT_VIOLATION — rolling back tainted diff on {list(target_paths)}")
+            rollback_workspace_paths(workspace, target_paths)
+            raise
 
         # Delta Re-Audit to measure exact After score
+        _log_progress(f"[R{round_num}] launching Delta Re-Audit ({len(shards)} shards)")
         re_audit_reports = await asyncio.gather(*[_run_auditor(s) for s in shards])
         after_pipe = seal_direct_audit_pipe(re_audit_reports)
         after_judge = await controller.invoke_role(
@@ -533,10 +708,19 @@ async def run_audit_workflow(
                 "sealed_audit_pipe": after_pipe,
             },
         )
-        lock_judge_ruling(after_judge)
+        locked_after = lock_judge_ruling(after_judge)
+        (run_dir / f"round-{round_num}-after-judge.json").write_text(
+            json.dumps(locked_after, indent=2, sort_keys=True), encoding="utf-8"
+        )
+
         calibrated_after = after_judge["calibrated_criteria_scores"]
         record = build_round_record(round_num, calibrated_before, calibrated_after, judge_ruling)
         rounds.append(record)
+        sign = "+" if record.delta >= 0 else ""
+        _log_progress(
+            f"[R{round_num}] Round Complete: Before {record.score_before}/100 -> "
+            f"After {record.score_after}/100 ({sign}{record.delta})"
+        )
 
         rem_crit = sum(1 for i in after_judge["binding_work_order"] if i["judge_severity"] == "CRITICAL")
         gate_status = evaluate_round_gate(
@@ -546,6 +730,18 @@ async def run_audit_workflow(
             remaining_critical=rem_crit,
             authorized_extra_rounds=authorized_extra_rounds,
         )
+        state_path = save_run_checkpoint(
+            state_root,
+            session_name,
+            {
+                "session_name": session_name,
+                "tier": tier,
+                "hard_evals": hard_evals,
+                "shards": shards,
+                "gate_status": gate_status,
+                "rounds": [r.__dict__ for r in rounds],
+            },
+        )
         round_num += 1
 
     scorecard = format_scorecard(session_name, tier, rounds, gate_status)
@@ -553,6 +749,7 @@ async def run_audit_workflow(
         "session_name": session_name,
         "tier": tier,
         "gate_status": gate_status,
+        "checkpoint_path": str(state_path) if state_path else None,
         "scorecard": scorecard,
         "rounds": [r.__dict__ for r in rounds],
     }
@@ -566,6 +763,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="Validate config, schemas, prompts & quota only")
     parser.add_argument("--authorize-critical-quota", action="store_true")
     parser.add_argument("--extra-rounds", type=int, default=0, help="User-authorized extra rounds (0..3)")
+    parser.add_argument("--resume", default=None, help="Path to checkpoint state.json to resume (e.g., Rounds 4-6)")
     args = parser.parse_args(argv)
 
     config = load_config()
@@ -577,6 +775,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             config=config,
             authorize_critical_quota=args.authorize_critical_quota,
             authorized_extra_rounds=args.extra_rounds,
+            resume_state_path=Path(args.resume) if args.resume else None,
             dry_run=args.dry_run,
         )
     )

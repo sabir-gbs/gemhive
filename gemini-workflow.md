@@ -573,21 +573,23 @@ The workflow executes via a **Hybrid `agy -p` Swarm Controller + `.agents/` Cust
 ### Canonical `agy -p` Invocation Contract
 
 ```bash
-agy -p "$(cat prompts/_base-policy.md prompts/<role>.md && printf '\n\n---\n\n' && cat <handoff-payload.yaml>)" \
+GEMINI_WALL_ROLE=<role> GEMINI_WALL_OWNED_PATHS=<csv-paths> \
+agy -p "$(cat prompts/_base-policy.md prompts/<role>.md && printf '\n\n---\n\n' && cat <handoff-payload.json>)" \
   --model <exact-agy-model-id> \
   --mode <plan|accept-edits|auto> \
   --sandbox \
+  --dangerously-skip-permissions \
   --output-format json \
   --json-schema schemas/<contract>.json \
-  --print-timeout <duration> \
-  --disable-slash-commands
+  --print-timeout <duration>
 ```
 
 - **Why this enforces the Virtual Wall 100%:**
   - `agy -p` creates a **fresh, zero-history conversation** per invocation (`ZERO_HISTORY_WALL`).
-  - `--json-schema schemas/<contract>.json` enforces strict `SCHEMA_ONLY` handoffs (no free-form excuses or persuasive prose).
-  - `--mode plan --sandbox` locks read-only roles (`Triage`, `Researcher`, `Architect`, `Auditor`, `Judge`, `Context Compactor`) out of write tools at the CLI layer.
-  - Isolated **git worktrees** (one per parallel write worker) enforce disjoint `owned_paths` and let the Python controller verify SHA-256 hashes of `hard_evals` and QA-owned `tests/evals/**` before merging any worker diff.
+  - `--json-schema schemas/<contract>.json` validates output natively (retrying automatically on schema/regex violations) and returns the verified payload in `envelope["structured_output"]` (`SCHEMA_ONLY`).
+  - `--mode plan --sandbox` paired with `.agents/hooks.json` (`PreToolUse` hook reading `GEMINI_WALL_ROLE`) hard-denies all file-write tools AND `run_command` for read-only roles (`Triage`, `Orchestrator`, `Researcher`, `Architect`, `Auditor`, `Judge`, `Context Compactor`), while restricting builders strictly to `GEMINI_WALL_OWNED_PATHS` and blocking `tests/evals/**` and `.gemini-wall/**`. *(Note: `--disable-slash-commands` is omitted so `--mode plan` remains active without warning.)*
+  - Conflict-free parallel remediation waves (`partition_conflict_free_batches`) run disjoint-file fixes concurrently via `asyncio.gather(...)` while serializing edits to shared files, with SHA-256 `EvalLock` verification and automatic `git checkout` rollback on any `CHEAT_VIOLATION`.
+  - Per-round checkpoints persist to `.gemini-wall/runs/<session_name>/state.json` so `--resume <state.json> --extra-rounds 3` resumes cleanly at Round 4 if authorized.
   - **Live Kebab-Case Renaming:** The controller calls `ConversationService/UpdateConversation` (`annotations.title`) whenever a session/sub-session's purpose or complexity shifts.
 
 ### Role → `agy` CLI Flag Matrix
