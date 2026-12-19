@@ -12,15 +12,13 @@ Run in your terminal (or paste into Antigravity):
 curl -fsSL https://raw.githubusercontent.com/sabir-gbs/gemhive/main/install.sh | bash
 ```
 
-GemHive is a **13-role, Max-12 swarm** multi-agent workflow built for the **Gemini 4 monthly subscription plan** on the Antigravity CLI (`agy`)—no separate API keys or pay-per-token billing. Instead of letting one bloated conversation drift, bust prefix caches, burn weekly Neon quota on routine work, or grade its own mistakes, GemHive enforces **prefix-cache-first prompt ordering**, **strict complexity routing**, **fresh-context Virtual Wall isolation**, **10-criteria Before/After scoring**, **higher-quality Judge anti-slop finality**, and **deterministic Python-only math**.
-
-In our first live dogfooding run auditing [gemhive.md](./gemhive.md) across 37 isolated `agy -p` calls, GemHive achieved an **`85.10%` prefix cache hit rate (`21,043,987` cached tokens read)** and drove the specification from **`58/100 → 87/100 → 94/100 → 99/100`** by Round 3.
-
----
-
 ## 60-Second Explainer
 
 https://github.com/user-attachments/assets/6575ada7-44cd-4c32-834b-ca942d8ed4e9
+
+GemHive is a **13-role, Max-12 swarm** multi-agent workflow built for the **Gemini 4 monthly subscription plan** on the Antigravity CLI (`agy`)—no separate API keys or pay-per-token billing. Instead of letting one bloated conversation drift, bust prefix caches, burn weekly Neon quota on routine work, or grade its own mistakes, GemHive enforces **prefix-cache-first prompt ordering**, **strict complexity routing**, **fresh-context Virtual Wall isolation**, **10-criteria Before/After scoring**, **higher-quality Judge anti-slop finality**, and **deterministic Python-only math**.
+
+In our first live dogfooding run auditing [gemhive.md](./gemhive.md) across 37 isolated `agy -p` calls, GemHive achieved an **`85.10%` prefix cache hit rate (`21,043,987` cached tokens read)** and drove the specification from **`58/100 → 87/100 → 94/100 → 99/100`** by Round 3.
 
 ---
 
