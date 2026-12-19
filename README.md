@@ -20,11 +20,14 @@ In our first live dogfooding run auditing [gemhive.md](./gemhive.md) across 37 i
   <strong>GemHive</strong>
 </p>
 
+<br />
+
 ```mermaid
 flowchart TD
-    subgraph GemHive["GemHive — 13-Role / Max-12 Swarm | https://github.com/sabir-gbs/gemhive | Author: Sabir Semerkant (growthbysabir.com)"]
+    subgraph GemHive["GemHive — 13-Role / Max-12 Swarm\nhttps://github.com/sabir-gbs/gemhive | Author: Sabir Semerkant (growthbysabir.com)"]
         direction TD
-        Req["User Request"] --> Triage["1. Triage (helium-low)"]
+        Pad[" "]:::pad ~~~ Req["User Request"]
+        Req --> Triage["1. Triage (helium-low)"]
 
         Triage -->|Low| Low["Direct Worker\n(Helium)"]
         Triage -->|Medium| Med["2. Orchestrator (neon)\n+ Worker Swarm (2-5 Helium)"]
@@ -52,6 +55,7 @@ flowchart TD
     classDef comp fill:#fce8e6,stroke:#ea4335,stroke-width:1.5px,color:#1a1a1a
     classDef judge fill:#fef7e0,stroke:#fbbc05,stroke-width:2px,color:#1a1a1a
     classDef gate fill:#f1f3f4,stroke:#5f6368,stroke-width:1.5px,color:#1a1a1a
+    classDef pad fill:none,stroke:none,color:transparent
 
     class Req,Triage entry
     class Low low
