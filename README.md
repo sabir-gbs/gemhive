@@ -22,7 +22,7 @@ In our first live dogfooding run auditing [gemhive.md](./gemhive.md) across 37 i
 
 ```mermaid
 flowchart TD
-    subgraph GemHive["GemHive — 13-Role / Max-12 Swarm | https://github.com/sabir-gbs/gemhive"]
+    subgraph GemHive["GemHive — 13-Role / Max-12 Swarm | https://github.com/sabir-gbs/gemhive | Author: Sabir Semerkant (growthbysabir.com)"]
         direction TD
         Req["User Request"] --> Triage["1. Triage (helium-low)"]
 
@@ -184,4 +184,4 @@ Full architecture specification: [gemhive.md](./gemhive.md)
 
 ---
 
-**Author:** Sabir Semerkant
+**Author:** Sabir Semerkant ([growthbysabir.com](https://growthbysabir.com))
