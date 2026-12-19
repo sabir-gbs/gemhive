@@ -96,6 +96,12 @@ class TestVirtualWall(unittest.TestCase):
             lock = EvalLock.create(evals, ws)
             lock.verify(evals, ws)
 
+            # Harness appending telemetry under .gemini-wall/runs/ MUST NOT trigger false-positive cheat
+            tel = ws / ".gemini-wall" / "runs" / "audit-sample" / "telemetry.jsonl"
+            tel.parent.mkdir(parents=True)
+            tel.write_text('{"role":"coder"}\n', encoding="utf-8")
+            lock.verify(evals, ws)
+
             # Mutating eval manifest fails
             with self.assertRaises(CheatViolationError):
                 lock.verify([{"id": "eval-core", "criterion": "weakened"}], ws)

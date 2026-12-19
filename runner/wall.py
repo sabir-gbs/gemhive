@@ -65,6 +65,15 @@ class HarnessEvidence:
     attestation_sha256: str
 
 
+HARNESS_RUNTIME_PREFIXES = (".gemini-wall/runs/", ".gemini-wall/worktrees/")
+
+
+def _is_protected_eval_file(rel: str, protected_globs: Sequence[str]) -> bool:
+    if any(rel.startswith(prefix) for prefix in HARNESS_RUNTIME_PREFIXES):
+        return False
+    return any(fnmatch.fnmatch(rel, g) for g in protected_globs)
+
+
 @dataclass
 class EvalLock:
     """Locks hard-eval manifests & protected eval test files across the Virtual Wall."""
@@ -85,7 +94,7 @@ class EvalLock:
             if not p.is_file():
                 continue
             rel = p.relative_to(workspace).as_posix()
-            if any(fnmatch.fnmatch(rel, g) for g in protected_globs):
+            if _is_protected_eval_file(rel, protected_globs):
                 file_hashes[rel] = sha256_file(p)
         return cls(eval_manifest_sha256=manifest_digest, protected_file_hashes=file_hashes)
 
@@ -102,7 +111,7 @@ class EvalLock:
             if not p.is_file():
                 continue
             rel = p.relative_to(workspace).as_posix()
-            if any(fnmatch.fnmatch(rel, g) for g in protected_globs):
+            if _is_protected_eval_file(rel, protected_globs):
                 current[rel] = sha256_file(p)
         if current != self.protected_file_hashes:
             raise CheatViolationError(
