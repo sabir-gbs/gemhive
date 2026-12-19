@@ -14,44 +14,53 @@ In our first live dogfooding run auditing [gemhive.md](./gemhive.md) across 37 i
 
 ## High-Level Workflow Diagram
 
+<p align="center">
+  <img src="./assets/gemhive-icon.png" alt="GemHive icon" width="44" />
+  <br />
+  <strong>GemHive</strong>
+</p>
+
 ```mermaid
 flowchart TD
-    User["User Request"] --> Triage["1. Triage / Router\n(gemini-helium-low)"]
+    subgraph GemHive["GemHive — 13-Role / Max-12 Swarm"]
+        direction TD
+        User["User Request"] --> Triage["1. Triage / Router\n(gemini-helium-low)"]
 
-    %% Low Fast-Path
-    Triage -->|Low| LowWork["Direct Worker\n(Coder / Writer / Computer User / Numerical Analyst)"]
-    LowWork --> LowDet{"Deterministic Gate\n(Build / Lint / Tests)"}
-    LowDet -->|Pass| LowAudit["9. Single-Round Auditor\n(gemini-helium-high)"]
-    LowDet -->|Fail x2 / Scope Creep| MedOrch
-    LowAudit --> Done["Deliver Output +\nBefore/After Scorecard"]
+        %% Low Fast-Path
+        Triage -->|Low| LowWork["Direct Worker\n(Coder / Writer / Computer User / Numerical Analyst)"]
+        LowWork --> LowDet{"Deterministic Gate\n(Build / Lint / Tests)"}
+        LowDet -->|Pass| LowAudit["9. Single-Round Auditor\n(gemini-helium-high)"]
+        LowDet -->|Fail x2 / Scope Creep| MedOrch
+        LowAudit --> Done["Deliver Output +\nBefore/After Scorecard"]
 
-    %% Medium Standard Path
-    Triage -->|Medium| MedOrch["2. Orchestrator\n(gemini-pro-orchestrator-neon)\nHard-Eval Checklists + 2-5 Swarm"]
-    MedOrch --> MedWork["Parallel Worker Swarm\n(Helium med-high)"]
-    MedWork --> MedDet{"Deterministic Gate"}
-    MedDet -->|Fail| MedWork
-    MedDet -->|Pass| MedAudit["9. Auditor Swarm\n(1-2x neon-medium | <=2 Rounds)"]
-    MedAudit --> MedJudge["10. Judge (gemini-4-neon-high)\nAnti-Slop Triage & Final Binding Ruling"]
-    MedJudge -->|Score >= 92 & 0 CRITICAL, or Empty Work Order| Done
-    MedJudge -->|Binding Work Order| MedRem["Signal-Only Remediation Swarm"]
-    MedRem --> MedDet
-    MedJudge -->|ESCALATE: CRITICAL Arch/Sec| CompOrch
+        %% Medium Standard Path
+        Triage -->|Medium| MedOrch["2. Orchestrator\n(gemini-pro-orchestrator-neon)\nHard-Eval Checklists + 2-5 Swarm"]
+        MedOrch --> MedWork["Parallel Worker Swarm\n(Helium med-high)"]
+        MedWork --> MedDet{"Deterministic Gate"}
+        MedDet -->|Fail| MedWork
+        MedDet -->|Pass| MedAudit["9. Auditor Swarm\n(1-2x neon-medium | <=2 Rounds)"]
+        MedAudit --> MedJudge["10. Judge (gemini-4-neon-high)\nAnti-Slop Triage & Final Binding Ruling"]
+        MedJudge -->|Score >= 92 & 0 CRITICAL, or Empty Work Order| Done
+        MedJudge -->|Binding Work Order| MedRem["Signal-Only Remediation Swarm"]
+        MedRem --> MedDet
+        MedJudge -->|ESCALATE: CRITICAL Arch/Sec| CompOrch
 
-    %% Complex Full-Rigor Path
-    Triage -->|Complex / Risk Override| CompOrch["2. Orchestrator\n(gemini-pro-orchestrator-neon)\nMax-12 Swarm / Max-4 Neon"]
-    CompOrch --> Recon["3. Recon Swarm\n(3-5x helium-medium)"]
-    Recon --> Arch["4. Architect / Planner\n(neon-high/xhigh)\nLocks Interfaces & Disjoint Paths"]
-    Arch --> Build["Parallel Build Swarm (Up to 12)\nSenior Coder (Neon) + Leaf Coders (Helium)\n+ QA + Writer + Computer User + Numerical Analyst"]
-    Build --> CompDet{"Deterministic Gate\n(--verify-cmd + EvalLock + Artifact Check)"}
-    CompDet -->|Fail| Build
-    CompDet -->|Pass| AuditSwarm["9. Tiered Auditor Swarm (3-6 Shards)\ndocs: helium-high | std: neon-medium\ncritical & security: neon-high"]
-    AuditSwarm -->|Direct Unedited SHA-256 Pipe| Judge["10. Judge (gemini-4-neon-xhigh;\nclean delta: neon-high)\nDrops Slop & Issues FINAL_BINDING Order"]
-    Judge -->|Score >= 95 & 0 CRITICAL in R1-R3, or Empty Work Order| Done
-    Judge -->|Score < 95 or CRITICAL > 0, R < 3| Rem["Signal-Only Remediation Swarm\n(Disjoint Waves)"]
-    Rem --> CompDet
-    Judge -->|Score < 95 or CRITICAL > 0 After R3| Ext{"Ask User:\nAuthorize up to +3 Rounds?"}
-    Ext -->|Authorized: R4-R6| Rem
-    Ext -->|Accept / Stop| Done
+        %% Complex Full-Rigor Path
+        Triage -->|Complex / Risk Override| CompOrch["2. Orchestrator\n(gemini-pro-orchestrator-neon)\nMax-12 Swarm / Max-4 Neon"]
+        CompOrch --> Recon["3. Recon Swarm\n(3-5x helium-medium)"]
+        Recon --> Arch["4. Architect / Planner\n(neon-high/xhigh)\nLocks Interfaces & Disjoint Paths"]
+        Arch --> Build["Parallel Build Swarm (Up to 12)\nSenior Coder (Neon) + Leaf Coders (Helium)\n+ QA + Writer + Computer User + Numerical Analyst"]
+        Build --> CompDet{"Deterministic Gate\n(--verify-cmd + EvalLock + Artifact Check)"}
+        CompDet -->|Fail| Build
+        CompDet -->|Pass| AuditSwarm["9. Tiered Auditor Swarm (3-6 Shards)\ndocs: helium-high | std: neon-medium\ncritical & security: neon-high"]
+        AuditSwarm -->|Direct Unedited SHA-256 Pipe| Judge["10. Judge (gemini-4-neon-xhigh;\nclean delta: neon-high)\nDrops Slop & Issues FINAL_BINDING Order"]
+        Judge -->|Score >= 95 & 0 CRITICAL in R1-R3, or Empty Work Order| Done
+        Judge -->|Score < 95 or CRITICAL > 0, R < 3| Rem["Signal-Only Remediation Swarm\n(Disjoint Waves)"]
+        Rem --> CompDet
+        Judge -->|Score < 95 or CRITICAL > 0 After R3| Ext{"Ask User:\nAuthorize up to +3 Rounds?"}
+        Ext -->|Authorized: R4-R6| Rem
+        Ext -->|Accept / Stop| Done
+    end
 ```
 
 ---
