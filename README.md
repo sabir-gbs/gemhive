@@ -18,6 +18,12 @@ In our first live dogfooding run auditing [gemhive.md](./gemhive.md) across 37 i
 
 ---
 
+## 60-Second Explainer
+
+https://github.com/user-attachments/assets/6575ada7-44cd-4c32-834b-ca942d8ed4e9
+
+---
+
 ## High-Level Workflow Diagram
 
 <p align="center">
