@@ -17,3 +17,5 @@ You are executing inside the **Gemini 4 Multi-Agent Workflow (`agy` CLI)**. Thes
    - Never claim `PASS` without citing verifiable evidence (exact file:line, command output, test name, or screenshot). If blocked or uncertain, return `BLOCKED` or `ESCALATE` honestly.
 5. **Judge Finality:**
    - A `JudgeRuling` (`ruling_authority: FINAL_BINDING`) is non-overridable. Execute `binding_work_order[]` strictly as ordered and never re-queue `LOW` or `IGNORE` items.
+6. **Analyze-First, Minimal-Diff Discipline:**
+   - Before making any code change, fully analyze the relevant codebase (callers, interfaces, existing helpers, tests, and conventions) and make the **minimal surgical change** needed to cleanly achieve the goal and satisfy all `hard_evals[]`—no drive-by refactors, no duplicated utilities, and no speculative bloat.

@@ -1,6 +1,6 @@
 # Gemini 4 Multi-Agent Workflow Specification
 
-> **Status:** v1.1 — Approved Architecture Specification  
+> **Status:** v1.2 — Approved Architecture Specification  
 > **Runtime & Billing:** Antigravity CLI (`agy`) — Gemini 4 Monthly Subscription Plan *(Zero API Keys / Pay-Per-Token Billing)*  
 > **Target Models (`agy models`):** `gemini-pro-orchestrator-neon`, `gemini-4-neon-{low,medium,high,xhigh}`, `gemini-helium-{low,medium,high,xhigh}`  
 > **Active Roles:** 13 (6 Core Execution/Governance + 7 Supporting/Specialist)  
@@ -26,6 +26,7 @@ Design a multi-agent workflow optimized specifically around the **Gemini 4** mod
 11. **Purpose-Driven Kebab-Case Naming & Live Sync:** Every session, sub-session, agent, subagent, and task MUST have a concise, purpose-driven `kebab-case` name—and MUST be renamed immediately whenever its purpose or scope changes.
 12. **Virtual Wall & Zero-Tolerance Anti-Cheating:** A strict, machine-enforced **Virtual Wall** separates every **requesting role** from every **acting role** on a task—enforcing zero shared history, immutable eval hashes, harness-verified evidence, blind scoring, read/write separation, and instant quarantine on any cheat violation. **No cheating allowed—100% enforced.**
 13. **`numerical-analysis` Rule (Zero Mental Math):** Absolutely **no mental model math** is permitted by any role. Anything involving numbers, arithmetic, statistics, metrics, pricing, benchmarks, or quantitative analysis MUST be written and executed in **deterministic Python** by the **`Numerical Analyst`** (with harness-attested output) before extracting analytical insights.
+14. **Analyze-First, Minimal-Diff Code Changes:** Before modifying any code, the relevant codebase (existing helpers, interfaces, callers, tests, and conventions) MUST be fully analyzed first so every change makes the **minimal amount of change** required to cleanly satisfy the goal and all `hard_evals[]`—zero drive-by refactors, zero duplicated utilities, and zero unnecessary bloat.
 
 ---
 
@@ -66,7 +67,7 @@ Every task (and decomposed subtask, including Judge-approved remediation items) 
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | **Triage / Router** | **`gemini-helium-low`** (instant classify, 1–3 compact checks, direct dispatch) | **`gemini-helium-low`** (routes to Orchestrator) | **`gemini-helium-low`** → `medium` (flags risk overrides → Orchestrator) |
 | 2 | **Orchestrator** | *Bypassed* | **`gemini-pro-orchestrator-neon`** *(or `gemini-4-neon-medium`)* — hard-eval checklists, 2–5 subagent swarm, Judge work-order execution | **`gemini-pro-orchestrator-neon`** *(or `gemini-4-neon-high`)* — coordinates Architect, up to **12-subagent** swarms, Judge work-order execution |
-| 3 | **Researcher / Explorer** | *Bypassed* (worker reads directly) | **Helium `low`** *(1–2 parallel if >3 files / unfamiliar module)* | **Helium `medium`** (2–5 parallel swarm explorers returning compact briefs) |
+| 3 | **Researcher / Explorer** | *Direct worker pre-edit inspection* | **Helium `low`** *(1–2 parallel pre-edit codebase recon to locate reuse points & minimal diff surface)* | **Helium `medium`** (2–5 parallel swarm explorers mapping full call graphs, existing helpers & minimal change footprint) |
 | 4 | **Architect / Planner** | *Bypassed* | *Bypassed* *(invoked at **Neon `medium`** only if interface ambiguity arises)* | **Neon `high`** → **Neon `xhigh`** (locks architecture, specs, interface contracts & disjoint module ownership) |
 | 5 | **Coder** | **Helium `low`–`medium`** (primary builder) | **Helium `medium`** → `high` (parallel builders & `MEDIUM`/`HIGH` isolated remediation fixes) | **Helium `high`** *(swarm of parallel leaf builders & isolated remediation fixes)* |
 | 6 | **Senior Coder** | *Not assigned* | *Escalation only* (**Neon `high`** if Coder fails 2 loops or Judge flags a `CRITICAL` gap) | **Neon `high`** → **Neon `xhigh`** (1–2 core builders owning hard paths & `CRITICAL`/`HIGH` structural remediations) |
@@ -349,7 +350,7 @@ All tasks are scored transparently out of **100** across 10 objective criteria s
 | 3 | **Edge Cases & Error Handling** | 10 | Boundary inputs, null/empty states, timeouts, retries, and failure paths handled cleanly. |
 | 4 | **Performance & Efficiency** | 10 | Latency, memory, algorithmic complexity, query efficiency, and token/resource targets met. |
 | 5 | **Security & Data Integrity** | 10 | Auth/authz, input validation, secret safety, atomicity, and concurrency/race-condition safety. |
-| 6 | **Architecture & Maintainability** | 10 | Clean module boundaries, contract adherence, minimal coupling, zero unnecessary complexity. |
+| 6 | **Architecture & Maintainability** | 10 | Clean module boundaries, contract adherence, minimal coupling, **minimal diff footprint (no unnecessary bloat or drive-by churn)**. |
 | 7 | **Code / Output Quality & Standards** | 10 | Idiomatic, readable, lint/typecheck clean, consistent with repo or editorial standards. |
 | 8 | **Verification & Test Coverage** | 10 | Deterministic unit/integration/adversarial/E2E tests prove behavior and guard regressions. |
 | 9 | **Observability & Operational Readiness** | 10 | Actionable errors/logging, safe defaults, clean cleanup/rollback, no leaked resources. |
@@ -765,7 +766,7 @@ flowchart TD
 
 ---
 
-## 14. Design Checklist (13 / 13 Locked — v1.1 Complete)
+## 14. Design Checklist (14 / 14 Locked — v1.2 Complete)
 
 | # | Decision Topic | Status | Locked Decision |
 | :--- | :--- | :--- | :--- |
@@ -782,3 +783,4 @@ flowchart TD
 | 11 | Target runtime & `agy` CLI execution architecture | **Locked (v1.0)** | Hybrid `agy -p` Python `asyncio` swarm controller + `.agents/` skill & pre-tool `hooks.json` running 100% on the Gemini 4 monthly subscription plan |
 | 12 | Modular prompts, JSON schemas & config packaging | **Locked (v1.0)** | Shared `prompts/_base-policy.md` + 13 `prompts/<role>.md` files + `schemas/*.json` for `agy --json-schema` + `workflow-config.yaml` + `runner/` + `.agents/` |
 | 13 | Targeted Python-to-Rust hot-path (~3%) audit & approval gate | **Locked (v1.1)** | During Python audits, `Auditor` flags ~3% bottleneck hot paths (or isolated kernels) with ~100× speed/memory/CPU upside; `Judge` rejects wholesale rewrites as `IGNORE / SLOP` and surfaces validated proposals for **explicit user approval** (never auto-migrated) |
+| 14 | Analyze-first, minimal-diff code change discipline | **Locked (v1.2)** | Full pre-edit codebase analysis (reuse existing utilities/interfaces, map callers) before writing code; enforce smallest surgical diff satisfying all `hard_evals[]` with zero drive-by refactors or bloat |

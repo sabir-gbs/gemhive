@@ -118,6 +118,12 @@ audit_policy:
     requires_explicit_user_approval: true
     auto_execute_forbidden: true
 
+code_change_policy:
+  analyze_codebase_before_edit: true
+  minimal_diff_required: true
+  prefer_existing_helpers_and_patterns: true
+  forbid_unrelated_refactors: true
+
 naming_policy:
   style: "kebab-case"
   regex: "^[a-z0-9]+(-[a-z0-9]+)*$"
