@@ -40,3 +40,9 @@ python3 -m runner.swarm_runner \
   --extra-rounds 3 \
   --target gemini-workflow.md
 ```
+
+### 5. Cross-Run Retrospective & Self-Improvement KPIs (Zero LLM Calls)
+```bash
+python3 -m runner.retrospective
+```
+Deterministically aggregates Auditor slop rates, weakest Round 1 criteria, citation violations, and Neon/Helium cache-hit telemetry across `.gemini-wall/runs/*/` to surface user-approved workflow upgrades.

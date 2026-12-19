@@ -193,6 +193,15 @@ no_quiet_failures_policy:
   fail_closed_virtual_wall_hooks: true
   surface_all_degradations_loudly: true
 
+self_improvement_policy:
+  aggregator_module: "runner.retrospective"
+  auto_mutate_prompts_or_config: false
+  requires_explicit_user_approval: true
+  forbid_relaxing_invariants: true
+  slop_rate_alert_pct: 25
+  weak_criterion_alert_score: 8
+  cache_hit_alert_pct: 50
+
 naming_policy:
   style: "kebab-case"
   regex: "^[a-z0-9]+(-[a-z0-9]+)*$"

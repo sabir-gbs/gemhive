@@ -17,6 +17,7 @@ from runner.audit_loop import (
     format_scorecard,
 )
 from runner.naming import NamingViolationError, validate_kebab_name
+from runner.retrospective import compute_retrospective
 from runner.swarm_runner import (
     build_agy_command,
     compose_role_prompt,
@@ -405,6 +406,64 @@ class TestSwarmRunnerConfigAndQuota(unittest.TestCase):
         _, j_delta = build_agy_command("judge", "Complex", "p", cfg, delta_clean=True)
         self.assertEqual(j_full, "gemini-4-neon-xhigh")
         self.assertEqual(j_delta, "gemini-4-neon-high")
+
+    def test_retrospective_aggregates_slop_criteria_citations_and_telemetry(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            runs_dir = Path(tmp)
+            sdir = runs_dir / "audit-sample-spec"
+            sdir.mkdir(parents=True)
+            (sdir / "state.json").write_text(
+                json.dumps(
+                    {
+                        "session_name": "audit-sample-spec",
+                        "tier": "Complex",
+                        "gate_status": "DONE_EARLY_STOP",
+                        "rounds": [{"round_num": 1, "score_before": 78, "score_after": 96, "delta": 18}],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (sdir / "round-1-audit-pipe.json").write_text(
+                json.dumps({"harness_citation_violations": ["HALLUCINATION_VIOLATION: phantom.py:99"]}),
+                encoding="utf-8",
+            )
+            (sdir / "round-1-judge-ruling.json").write_text(
+                json.dumps(
+                    {
+                        "ruling": {
+                            "audit_round": 1,
+                            "calibrated_criteria_scores": _scores(9, edge_cases_error_handling=6),
+                            "binding_work_order": [{"task_name": "fix-edge"}],
+                            "deferred_low": [],
+                            "ignored_slop": [{"finding_name": "slop-1"}, {"finding_name": "slop-2"}],
+                        }
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (sdir / "telemetry.jsonl").write_text(
+                json.dumps(
+                    {
+                        "role": "auditor",
+                        "model": "gemini-4-neon-medium",
+                        "duration_seconds": 3.5,
+                        "input_tokens": 1000,
+                        "output_tokens": 200,
+                        "thinking_tokens": 100,
+                        "cache_read_tokens": 500,
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            rep = compute_retrospective(runs_dir)
+            self.assertEqual(rep["runs_analyzed"], 1)
+            self.assertEqual(rep["early_stop_rate_pct"], "100.00")
+            self.assertEqual(rep["judge_triage_totals"]["slop_rate_pct"], "66.67")
+            self.assertEqual(rep["citation_violations_total"], 1)
+            self.assertEqual(rep["weakest_round1_criteria"][0]["criterion"], "edge_cases_error_handling")
+            self.assertTrue(rep["auto_apply_forbidden"])
+            self.assertGreaterEqual(len(rep["deterministic_recommendations"]), 3)
 
     def test_multi_round_carries_forward_after_judge_without_duplicate_audit(self) -> None:
         import asyncio

@@ -1,6 +1,6 @@
 # Gemini 4 Multi-Agent Workflow Specification
 
-> **Status:** v1.9 — Approved Architecture Specification  
+> **Status:** v2.0 — Approved Architecture Specification  
 > **Runtime & Billing:** Antigravity CLI (`agy`) — Gemini 4 Monthly Subscription Plan *(Zero API Keys / Pay-Per-Token Billing)*  
 > **Target Models (`agy models`):** `gemini-pro-orchestrator-neon`, `gemini-4-neon-{low,medium,high,xhigh}`, `gemini-helium-{low,medium,high,xhigh}`  
 > **Active Roles:** 13 (6 Core Execution/Governance + 7 Supporting/Specialist)  
@@ -747,7 +747,8 @@ gemini-protocol/
 │   ├── swarm_runner.py                 # Entrypoint, max-12 / max-4 Neon semaphores & quota throttling
 │   ├── wall.py                         # SHA-256 eval/test lock, worktree isolation & cheat detector
 │   ├── audit_loop.py                   # 10-criteria scoring, Before/After reports, early-stop & +3 user gate
-│   └── naming.py                       # Kebab-case validator & live ConversationService renamer
+│   ├── naming.py                       # Kebab-case validator & live ConversationService renamer
+│   └── retrospective.py                # Cross-run deterministic KPI & self-improvement proposal engine
 └── .agents/
     ├── hooks.json                      # Pre-tool Virtual Wall enforcement (blocks eval/test tampering & Orchestrator writes)
     ├── rules/
@@ -817,7 +818,7 @@ flowchart TD
 
 ---
 
-## 14. Design Checklist (21 / 21 Locked — v1.9 Complete)
+## 14. Design Checklist (22 / 22 Locked — v2.0 Complete)
 
 | # | Decision Topic | Status | Locked Decision |
 | :--- | :--- | :--- | :--- |
@@ -842,3 +843,4 @@ flowchart TD
 | 19 | Neon/Helium prefix-cache layout, 4-step escalation ladder & telemetry | **Locked (v1.7)** | Prefix-cache-first prompt ordering (`_base-policy` → `<role>` → `shared_static_context` → `shard_payload`), 4-step Helium-first escalation ladder (`helium-med → helium-high → helium-xhigh → neon-high → neon-xhigh`), and per-call `agy` token/thinking/cache telemetry logged to `telemetry.jsonl` |
 | 20 | No Quiet Failures (fail loudly & fail-closed security) | **Locked (v1.8)** | Zero swallowed exceptions, zero unchecked subprocess exit codes, fail-closed Virtual Wall hook on malformed input, and loud error surfacing on any failure or degradation |
 | 21 | Subscription burn-rate tuning (tiered shards, Delta-Judge, concise JSON) | **Locked (v1.9)** | Tiered Complex Auditor shards (`helium-high` docs, `neon-medium` standard, `neon-high` critical, `neon-xhigh` security), `neon-xhigh` Round 1 Judge → `neon-high` clean Delta-Judge, and 1–2 sentence JSON prose conciseness rule |
+| 22 | Closed-loop retrospective & anti-drift self-improvement | **Locked (v2.0)** | `runner/retrospective.py` computes deterministic cross-run KPIs (`slop_rate_pct`, weakest Round 1 criteria, `cache_hit_pct`, `citation_violations_total`, Neon/Helium telemetry) and emits improvement recommendations; **zero silent auto-mutation** (requires explicit user approval; never relaxes Virtual Wall, `numerical-analysis`, or Judge finality) |
