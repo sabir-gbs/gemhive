@@ -848,23 +848,25 @@ async def run_audit_workflow(
         }
 
         async def _run_auditor(shard: dict[str, Any]) -> dict[str, Any]:
-            lens_lower = str(shard.get("lens", "")).lower()
-            inferred_tier = shard.get("shard_tier")
-            if not inferred_tier:
-                if shard.get("security_shard"):
-                    inferred_tier = "security"
-                elif any(k in lens_lower for k in ("security", "concurrency", "correctness", "eval")):
-                    inferred_tier = "critical"
-                elif any(k in lens_lower for k in ("doc", "format", "copy", "ux")):
-                    inferred_tier = "docs"
-                else:
-                    inferred_tier = "standard"
+            inferred_tier: str | None = None
+            if tier == "Complex":
+                lens_lower = str(shard.get("lens", "")).lower()
+                inferred_tier = shard.get("shard_tier")
+                if not inferred_tier:
+                    if shard.get("security_shard"):
+                        inferred_tier = "security"
+                    elif any(k in lens_lower for k in ("security", "concurrency", "correctness", "eval")):
+                        inferred_tier = "critical"
+                    elif any(k in lens_lower for k in ("doc", "format", "copy", "ux")):
+                        inferred_tier = "docs"
+                    else:
+                        inferred_tier = "standard"
             return await controller.invoke_role(
                 requester_id="orchestrator-eval-planner",
                 actor_name=shard["subagent_name"],
                 role_name="auditor",
                 tier=tier,
-                security_shard=bool(shard.get("security_shard", False)),
+                security_shard=bool(shard.get("security_shard", False)) if tier == "Complex" else False,
                 shard_tier=inferred_tier,
                 shared_context=shared_audit_ctx,
                 payload={

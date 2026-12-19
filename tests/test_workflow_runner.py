@@ -405,10 +405,12 @@ class TestSwarmRunnerConfigAndQuota(unittest.TestCase):
         _, m_std = build_agy_command("auditor", "Complex", "p", cfg, shard_tier="standard")
         _, m_crit = build_agy_command("auditor", "Complex", "p", cfg, shard_tier="critical")
         _, m_sec = build_agy_command("auditor", "Complex", "p", cfg, shard_tier="security")
+        _, m_low = build_agy_command("auditor", "Low", "p", cfg, shard_tier=None)
         self.assertEqual(m_docs, "gemini-helium-high")
         self.assertEqual(m_std, "gemini-4-neon-medium")
         self.assertEqual(m_crit, "gemini-4-neon-high")
         self.assertEqual(m_sec, "gemini-4-neon-high")
+        self.assertEqual(m_low, "gemini-helium-high")
 
         _, j_full = build_agy_command("judge", "Complex", "p", cfg, delta_clean=False)
         _, j_delta = build_agy_command("judge", "Complex", "p", cfg, delta_clean=True)
