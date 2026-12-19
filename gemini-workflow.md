@@ -1,6 +1,6 @@
 # Gemini 4 Multi-Agent Workflow Specification
 
-> **Status:** v1.4 — Approved Architecture Specification  
+> **Status:** v1.5 — Approved Architecture Specification  
 > **Runtime & Billing:** Antigravity CLI (`agy`) — Gemini 4 Monthly Subscription Plan *(Zero API Keys / Pay-Per-Token Billing)*  
 > **Target Models (`agy models`):** `gemini-pro-orchestrator-neon`, `gemini-4-neon-{low,medium,high,xhigh}`, `gemini-helium-{low,medium,high,xhigh}`  
 > **Active Roles:** 13 (6 Core Execution/Governance + 7 Supporting/Specialist)  
@@ -95,7 +95,7 @@ Every task (and decomposed subtask, including Judge-approved remediation items) 
 
 ## 4. Speed, Performance & Quality Engineering Patterns
 
-To ensure 13 specialized roles, swarm parallelism, and closed-loop eval auditing make the system **faster and higher quality** (rather than bloated and slow), the workflow enforces thirteen concrete optimizations:
+To ensure 13 specialized roles, swarm parallelism, and closed-loop eval auditing make the system **faster and higher quality** (rather than bloated and slow), the workflow enforces fourteen concrete optimizations:
 
 1. **Anti-Slop Judge Firewall Before Remediation:**
    - Parallel Auditors naturally optimize for *recall* (catch everything), which creates noise/slop. Inserting the **higher-quality `Judge`** (`Neon high` on Medium, `Neon xhigh` on Complex) directly after the Auditor Swarm optimizes for *precision*—discarding false positives, duplicates, bike-shedding, and out-of-scope nits *before* the Orchestrator wastes a single remediation worker turn!
@@ -163,6 +163,9 @@ To ensure 13 specialized roles, swarm parallelism, and closed-loop eval auditing
      - *Tight Leaf Scope (`max_files_per_helium_task: 3`):* `Orchestrator` bounds each parallel Helium `Coder` subtask to `≤ 3` files to keep Helium in its peak speed/accuracy zone.
      - *Mandatory Post-Write Read-Back:* Helium workers must re-read their modified diff/script before emitting `WorkerDelivery` to catch fast-generation import/syntax/off-by-one slips.
      - *2-Strike Anti-Loop Rule (`Coder`, `Computer User`):* Never repeat the same failing edit or GUI action a 3rd time—halt and escalate immediately.
+14. **Language-Specific Neon/Helium Coding Rules (Python & Rust):**
+   - **Python (`.agents/rules/python-standards.md`):** Stdlib first, strict type hints + frozen `@dataclass(frozen=True)`, `decimal.Decimal` for exact math, explicit `with`/`encoding="utf-8"`/`timeout=`, narrow exceptions, and deterministic lint/test gates before audit. Helium owns typed leaf modules (`≤ 3` files), tests & routine analytics; Neon owns async concurrency, state machines, Virtual Wall boundaries, and bottleneck profiling.
+   - **Rust (`.agents/rules/rust-standards.md`):** `cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test` before audit; zero `.unwrap()`/`.expect()` outside tests; `#![forbid(unsafe_code)]` by default (`unsafe` triggers Complex Risk Override + Security Auditor + `// SAFETY:` proof); slice-first zero-copy hot loops; batched Python ↔ Rust FFI (`py.allow_threads`) proven by benchmarks. Neon owns crate layout, traits/lifetimes, concurrency & FFI; Helium owns pure leaf functions/tests and **escalates to `Senior Coder` after 2 borrow-checker/lifetime failures**.
 
 ---
 
@@ -737,6 +740,9 @@ gemini-protocol/
 │   └── naming.py                       # Kebab-case validator & live ConversationService renamer
 └── .agents/
     ├── hooks.json                      # Pre-tool Virtual Wall enforcement (blocks eval/test tampering & Orchestrator writes)
+    ├── rules/
+    │   ├── python-standards.md         # Python coding rules optimized for Neon/Helium & numerical-analysis
+    │   └── rust-standards.md           # Rust coding rules optimized for Neon/Helium & ~3% hot-path FFI
     └── skills/gemini-protocol/
         └── SKILL.md                    # Trigger the workflow seamlessly inside interactive `agy` CLI
 ```
@@ -801,7 +807,7 @@ flowchart TD
 
 ---
 
-## 14. Design Checklist (16 / 16 Locked — v1.4 Complete)
+## 14. Design Checklist (17 / 17 Locked — v1.5 Complete)
 
 | # | Decision Topic | Status | Locked Decision |
 | :--- | :--- | :--- | :--- |
@@ -821,3 +827,4 @@ flowchart TD
 | 14 | Analyze-first, minimal-diff code change discipline | **Locked (v1.2)** | Full pre-edit codebase analysis (reuse existing utilities/interfaces, map callers) before writing code; enforce smallest surgical diff satisfying all `hard_evals[]` with zero drive-by refactors or bloat |
 | 15 | Zero AI slop standard (coding & content) | **Locked (v1.3)** | Explicit banned checklists for coding slop (speculative abstractions, tautological comments, silent error swallowing, reinvented stdlib, stubs, tautological tests) and content slop (AI clichés, formulaic transitions, `"Not X, it's Y"` tropes, padded summaries, sycophancy, emoji/em-dash spam, ungrounded claims), enforced by `Auditor` & `Judge` |
 | 16 | Anti-delusion & Neon/Helium model-specific policies | **Locked (v1.4)** | Universal Cite-Before-Claim, `ESCALATE > GUESS`, post-edit proof, falsification-first, anti-sunk-cost fresh resets; Neon anti-overengineering, no-hedging & blast-radius calibration; Helium zero-improvisation, `≤3` files/task, post-write read-back & 2-strike anti-loop |
+| 17 | Python & Rust Neon/Helium coding standards | **Locked (v1.5)** | `.agents/rules/python-standards.md` (stdlib-first, strict typing, `Decimal`, narrow exceptions) & `.agents/rules/rust-standards.md` (`clippy -D warnings`, zero-panic, `#![forbid(unsafe_code)]`, zero-copy batched PyO3 FFI, 2-strike borrow-checker escalation to Neon `Senior Coder`) |

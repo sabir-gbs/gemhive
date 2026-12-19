@@ -123,6 +123,21 @@ code_change_policy:
   minimal_diff_required: true
   prefer_existing_helpers_and_patterns: true
   forbid_unrelated_refactors: true
+  language_rules:
+    python:
+      rule_file: ".agents/rules/python-standards.md"
+      stdlib_first: true
+      strict_type_hints: true
+      exact_math_decimal: true
+      deterministic_gate: ["ruff", "mypy", "unittest_or_pytest"]
+    rust:
+      rule_file: ".agents/rules/rust-standards.md"
+      forbid_unwrap_in_prod: true
+      forbid_unsafe_by_default: true
+      unsafe_triggers_complex_override: true
+      batch_ffi_release_gil: true
+      helium_borrow_checker_escalation_strikes: 2
+      deterministic_gate: ["cargo fmt --check", "cargo clippy --all-targets -- -D warnings", "cargo test"]
 
 anti_slop_policy:
   enforcement: "STRICT"
