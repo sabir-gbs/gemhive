@@ -142,6 +142,23 @@ anti_slop_policy:
     - "em_dash_spam_and_decorative_emoji_clutter"
     - "ungrounded_superlatives_without_evidence"
 
+anti_delusion_and_model_policies:
+  universal:
+    cite_before_claim: true
+    escalate_over_guess: true
+    require_post_edit_proof: true
+    falsification_first_check: true
+    anti_sunk_cost_fresh_reset: true
+  neon_specific:
+    anti_overengineering_brake: true
+    no_hedging_in_rulings: true
+    blast_radius_calibration: true
+  helium_specific:
+    zero_improvisation_on_ambiguity: true
+    max_files_per_helium_task: 3
+    mandatory_post_write_readback: true
+    anti_loop_strike_limit: 2
+
 naming_policy:
   style: "kebab-case"
   regex: "^[a-z0-9]+(-[a-z0-9]+)*$"

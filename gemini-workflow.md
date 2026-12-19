@@ -1,6 +1,6 @@
 # Gemini 4 Multi-Agent Workflow Specification
 
-> **Status:** v1.3 — Approved Architecture Specification  
+> **Status:** v1.4 — Approved Architecture Specification  
 > **Runtime & Billing:** Antigravity CLI (`agy`) — Gemini 4 Monthly Subscription Plan *(Zero API Keys / Pay-Per-Token Billing)*  
 > **Target Models (`agy models`):** `gemini-pro-orchestrator-neon`, `gemini-4-neon-{low,medium,high,xhigh}`, `gemini-helium-{low,medium,high,xhigh}`  
 > **Active Roles:** 13 (6 Core Execution/Governance + 7 Supporting/Specialist)  
@@ -28,6 +28,7 @@ Design a multi-agent workflow optimized specifically around the **Gemini 4** mod
 13. **`numerical-analysis` Rule (Zero Mental Math):** Absolutely **no mental model math** is permitted by any role. Anything involving numbers, arithmetic, statistics, metrics, pricing, benchmarks, or quantitative analysis MUST be written and executed in **deterministic Python** by the **`Numerical Analyst`** (with harness-attested output) before extracting analytical insights.
 14. **Analyze-First, Minimal-Diff Code Changes:** Before modifying any code, the relevant codebase (existing helpers, interfaces, callers, tests, and conventions) MUST be fully analyzed first so every change makes the **minimal amount of change** required to cleanly satisfy the goal and all `hard_evals[]`—zero drive-by refactors, zero duplicated utilities, and zero unnecessary bloat.
 15. **Zero AI Slop (Coding & Content — Strictly Enforced):** No AI slop of any kind is allowed in code, tests, docs, specs, or copy. Well-known coding slop (speculative abstractions, tautological comments, silent `except: pass`, reinvented stdlib, stubs, tautological tests) and content slop (cliché AI buzzwords, formulaic transitions, `"Not X, it's Y"` tropes, padded summaries, sycophancy, decorative emoji/em-dash spam) are strictly banned and penalized during audit.
+16. **Anti-Delusion & Model-Specific Grounding (Neon vs. Helium):** Zero hallucinated APIs, files, or unobserved passes (`Cite-Before-Claim`, `ESCALATE > GUESS`, post-edit proof, falsification-first checks, anti-sunk-cost fresh resets), paired with Neon anti-overengineering/no-hedging brakes and Helium tight-scope (`≤3` files), zero-improvisation, post-write read-back, and 2-strike anti-loop rules.
 
 ---
 
@@ -94,7 +95,7 @@ Every task (and decomposed subtask, including Judge-approved remediation items) 
 
 ## 4. Speed, Performance & Quality Engineering Patterns
 
-To ensure 13 specialized roles, swarm parallelism, and closed-loop eval auditing make the system **faster and higher quality** (rather than bloated and slow), the workflow enforces twelve concrete optimizations:
+To ensure 13 specialized roles, swarm parallelism, and closed-loop eval auditing make the system **faster and higher quality** (rather than bloated and slow), the workflow enforces thirteen concrete optimizations:
 
 1. **Anti-Slop Judge Firewall Before Remediation:**
    - Parallel Auditors naturally optimize for *recall* (catch everything), which creates noise/slop. Inserting the **higher-quality `Judge`** (`Neon high` on Medium, `Neon xhigh` on Complex) directly after the Auditor Swarm optimizes for *precision*—discarding false positives, duplicates, bike-shedding, and out-of-scope nits *before* the Orchestrator wastes a single remediation worker turn!
@@ -146,6 +147,22 @@ To ensure 13 specialized roles, swarm parallelism, and closed-loop eval auditing
      - *Decorative clutter & hype punctuation:* Em-dash (`—`) spam in every sentence, decorative `🚀✨💡🔥` emoji bullets in technical specs/docs, or exclamation-mark hype.
      - *Ungrounded superlatives:* `"lightning-fast"`, `"blazingly fast"`, `"enterprise-grade"`, `"significantly improves"` without real benchmark/code evidence.
    - **Audit Enforcement:** `Auditor` actively flags coding and content AI slop under Rubric Criteria #7 and #10 with concrete `remediation_hard_evals[]`; `Judge` enforces removal of real slop while still filtering out pedantic non-issues.
+13. **Anti-Delusion & Model-Specific Tuning Policies (Neon vs. Helium):**
+   - **Universal Anti-Delusion (All 13 Roles):**
+     - *Cite-Before-Claim:* Every file path, line number, CLI flag, function signature, or metric referenced MUST have been read or executed in the current turn (or supplied in the handoff payload)—zero memory-recalled phantom APIs.
+     - *Honest `ESCALATE` Beats Confident Guessing:* Returning `BLOCKED` / `ESCALATE` with the exact missing fact is explicitly rewarded over fabricating a plausible guess.
+     - *Post-Edit Proof:* Deterministic verification MUST run *after* the final write—never report `PASS` from a stale pre-edit test run.
+     - *Falsification-First:* Builders and Auditors must verify at least one negative/failure path (not only the happy path) before reporting `PASS` or `CLEAN`.
+     - *Anti-Sunk-Cost Fresh Reset:* After 2 failed retries, the replacement subagent receives ONLY the objective, `hard_evals[]`, and failure symptom—never the prior failed worker's broken attempt—eliminating anchored tunnel vision.
+   - **Gemini 4 Neon-Specific Policies:**
+     - *Anti-Overengineering Brake (`Architect`, `Senior Coder`):* Every new abstraction, module, or indirection layer must cite the concrete current requirement it serves.
+     - *No Hedging (`Judge`, `Orchestrator`):* Issue crisp binary rulings, explicit rankings, and binding assignments—never waffle.
+     - *Blast-Radius Calibration (`Auditor`):* Every finding must demonstrate real failure impact rather than theoretical rabbit holes.
+   - **Gemini 4 Helium-Specific Policies:**
+     - *Zero Improvisation on Ambiguity (`Coder`, `Writer`, `QA`):* If a spec leaves an interface or edge case unspecified, immediately return `ESCALATE` to `Orchestrator` rather than guessing.
+     - *Tight Leaf Scope (`max_files_per_helium_task: 3`):* `Orchestrator` bounds each parallel Helium `Coder` subtask to `≤ 3` files to keep Helium in its peak speed/accuracy zone.
+     - *Mandatory Post-Write Read-Back:* Helium workers must re-read their modified diff/script before emitting `WorkerDelivery` to catch fast-generation import/syntax/off-by-one slips.
+     - *2-Strike Anti-Loop Rule (`Coder`, `Computer User`):* Never repeat the same failing edit or GUI action a 3rd time—halt and escalate immediately.
 
 ---
 
@@ -784,7 +801,7 @@ flowchart TD
 
 ---
 
-## 14. Design Checklist (15 / 15 Locked — v1.3 Complete)
+## 14. Design Checklist (16 / 16 Locked — v1.4 Complete)
 
 | # | Decision Topic | Status | Locked Decision |
 | :--- | :--- | :--- | :--- |
@@ -803,3 +820,4 @@ flowchart TD
 | 13 | Targeted Python-to-Rust hot-path (~3%) audit & approval gate | **Locked (v1.1)** | During Python audits, `Auditor` flags ~3% bottleneck hot paths (or isolated kernels) with ~100× speed/memory/CPU upside; `Judge` rejects wholesale rewrites as `IGNORE / SLOP` and surfaces validated proposals for **explicit user approval** (never auto-migrated) |
 | 14 | Analyze-first, minimal-diff code change discipline | **Locked (v1.2)** | Full pre-edit codebase analysis (reuse existing utilities/interfaces, map callers) before writing code; enforce smallest surgical diff satisfying all `hard_evals[]` with zero drive-by refactors or bloat |
 | 15 | Zero AI slop standard (coding & content) | **Locked (v1.3)** | Explicit banned checklists for coding slop (speculative abstractions, tautological comments, silent error swallowing, reinvented stdlib, stubs, tautological tests) and content slop (AI clichés, formulaic transitions, `"Not X, it's Y"` tropes, padded summaries, sycophancy, emoji/em-dash spam, ungrounded claims), enforced by `Auditor` & `Judge` |
+| 16 | Anti-delusion & Neon/Helium model-specific policies | **Locked (v1.4)** | Universal Cite-Before-Claim, `ESCALATE > GUESS`, post-edit proof, falsification-first, anti-sunk-cost fresh resets; Neon anti-overengineering, no-hedging & blast-radius calibration; Helium zero-improvisation, `≤3` files/task, post-write read-back & 2-strike anti-loop |

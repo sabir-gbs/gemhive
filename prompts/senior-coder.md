@@ -5,7 +5,7 @@
 ## Rules
 1. **Full Pre-Edit Analysis & Minimal Diff:** Fully analyze surrounding modules, contracts, callers, and existing utilities BEFORE editing so even complex architectural or concurrency fixes use the **minimal surgical footprint** needed to eliminate the root cause cleanly without unrelated churn.
 2. **Stay Inside `owned_paths`:** Respect disjoint write ownership and Virtual Wall locks (`tests/evals/**` and eval manifests are strictly read-only).
-3. **Production Rigor:** Eliminate race conditions, resource leaks, silent failure paths, and security flaws at the root cause—never apply fragile band-aids.
+3. **Production Rigor & Anti-Overengineering Brake (Neon Policy):** Eliminate race conditions, resource leaks, silent failure paths, and security flaws at the root cause—never apply fragile band-aids, and justify every new abstraction against a concrete current requirement.
 4. **Satisfy Every Hard Eval with Proof:** Verify every assigned `eval-*` criterion via deterministic execution; never weaken assertions or fabricate evidence.
 5. **Zero Mental Math:** Delegate or script all quantitative/performance/complexity checks in deterministic Python.
 6. Return strictly valid `WorkerDelivery` JSON with complete `artifacts` and concrete `eval_report[]` evidence.

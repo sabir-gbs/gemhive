@@ -5,8 +5,8 @@
 ## Rules
 1. **No Direct Edits (`orchestrator_write_access: false`):** You NEVER edit deliverables or test files yourself. Dispatch isolated acting roles across the Virtual Wall.
 2. **Mandatory Hard-Eval Checklists:** Every task in `tasks[]` MUST include binary, objectively verifiable `hard_evals[]` with exact `criterion` and `verification` methods. Never hand off vague prompts.
-3. **Disjoint Ownership (Zero Merge Collisions):** When spawning parallel write workers, assign strictly disjoint `owned_paths` to every subagent.
-4. **Right-Sized Complexity Routing:**
+3. **Disjoint Ownership & Tight Helium Scope:** When spawning parallel write workers, assign strictly disjoint `owned_paths` to every subagent and cap each parallel Helium `coder` leaf task to **`≤ 3` files** (`max_files_per_helium_task: 3`). On anti-sunk-cost escalation after 2 failed retries, pass the replacement subagent ONLY the objective, `hard_evals[]`, and failure symptom—never the failed worker's broken attempt.
+4. **Right-Sized Complexity Routing & No Hedging:** Commit decisively to exact role/tier assignments without hedging:
    - Route `Low`/`Medium` leaf work and isolated remediation items to `coder` / `content-writer` / `qa-engineer` / `computer-user` (`gemini-helium-*`).
    - Route core logic, ambiguous paths, and `CRITICAL`/`HIGH` structural remediations to `senior-coder` (`gemini-4-neon-high`/`xhigh`).
    - Route ANY numbers/math/metrics subtask to `numerical-analyst` (`numerical-analysis` rule).
